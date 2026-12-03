@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitob do'koni — Admin</title>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#1d1b18; --muted:#6f6a62; --line:#e6e2da; --acc:#2f5d50; --acc2:#e9f1ee; --warn:#b4532a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; gap:24px; padding:12px 24px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header b { font-size:16px; }
+  nav { display:flex; gap:4px; flex-wrap:wrap; }
+  nav button { background:none; border:0; padding:8px 12px; border-radius:8px; cursor:pointer; color:var(--muted); font:inherit; }
+  nav button.on { background:var(--acc2); color:var(--acc); font-weight:600; }
+  main { padding:24px; max-width:1200px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+  .stat .v { font-size:24px; font-weight:700; } .stat .l { color:var(--muted); }
+  table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+  input,select,textarea { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; width:100%; background:#fff; }
+  textarea { min-height:70px; resize:vertical; }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 4px; }
+  .btn { background:var(--acc); color:#fff; border:0; padding:8px 14px; border-radius:8px; cursor:pointer; font:inherit; }
+  .btn.ghost { background:none; color:var(--acc); border:1px solid var(--line); }
+  .btn.red { background:var(--warn); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:99px; background:var(--acc2); color:var(--acc); font-size:12px; }
+  .muted { color:var(--muted); }
+  .chat { display:grid; grid-template-columns:300px 1fr; gap:16px; min-height:520px; }
+  .clist div.item { padding:10px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .clist div.item.on { background:var(--acc2); }
+  .msgs { height:420px; overflow:auto; display:flex; flex-direction:column; gap:6px; padding:8px; background:var(--bg); border-radius:8px; }
+  .m { max-width:75%; padding:8px 10px; border-radius:10px; white-space:pre-wrap; }
+  .m.user { background:#fff; border:1px solid var(--line); align-self:flex-start; }
+  .m.ai { background:var(--acc2); align-self:flex-end; } .m.operator { background:#fde9d9; align-self:flex-end; }
+  .m small { display:block; color:var(--muted); font-size:11px; margin-top:2px; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:flex-start; justify-content:center; padding:40px 12px; overflow:auto; z-index:10; }
+  .modal .card { width:100%; max-width:640px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  #login { max-width:340px; margin:12vh auto; }
+  @media (max-width:760px){ .chat{grid-template-columns:1fr} .two{grid-template-columns:1fr} header{flex-wrap:wrap} }
+</style>
+</head>
+<body>
+<div id="login" class="card" hidden>
+  <h2 style="margin-top:0">Admin panel</h2>
+  <label>Login</label><input id="lu" autocomplete="username">
+  <label>Parol</label><input id="lp" type="password" autocomplete="current-password">
+  <p id="lerr" class="muted"></p>
+  <button class="btn" onclick="login()">Kirish</button>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <b>📚 Kitob do'koni</b>
+    <nav id="nav"></nav>
+    <span style="flex:1"></span>
+    <button class="btn ghost" onclick="logout()">Chiqish</button>
+  </header>
+  <main id="view"></main>
+</div>
+<div id="modal"></div>
+
+<script>
+const API = "/api";
+let token = localStorage.getItem("kt") || "";
+const TABS = [["dash","Bosh sahifa"],["orders","Buyurtmalar"],["books","Kitoblar"],["cats","Bo'limlar"],["chats","Chatlar"],["settings","Sozlamalar"]];
+const ST = {new:"🆕 Yangi",confirmed:"✅ Tasdiqlangan",shipped:"🚚 Yo'lda",delivered:"📦 Yetkazildi",cancelled:"❌ Bekor"};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => (Number(n)||0).toLocaleString("ru-RU").replace(/,/g," ") + " so'm";
+let tab = "dash", chatTimer = null;
+
+async function api(path, opts = {}) {
+  const r = await fetch(API + path, { ...opts, headers: { "Content-Type":"application/json", Authorization:"Bearer " + token, ...(opts.headers||{}) } });
+  if (r.status === 401) { logout(); throw new Error("401"); }
+  if (!r.ok) { const t = await r.text(); alert("Xato: " + t); throw new Error(t); }
+  return r.json();
+}
+async function login() {
+  const r = await fetch(API + "/auth/login", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({username:lu.value, password:lp.value}) });
+  if (!r.ok) { lerr.textContent = "Login yoki parol noto'g'ri"; return; }
+  token = (await r.json()).token; localStorage.setItem("kt", token); start();
+}
+function logout() { token = ""; localStorage.removeItem("kt"); document.getElementById("app").hidden = true; document.getElementById("login").hidden = false; }
+function start() {
+  document.getElementById("login").hidden = true; document.getElementById("app").hidden = false;
+  nav.innerHTML = TABS.map(([k,v]) => `<button data-k="${k}" onclick="go('${k}')">${v}</button>`).join("");
+  go(tab);
+}
+function go(k) {
+  tab = k; clearInterval(chatTimer);
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+  ({dash, orders, books, cats, chats, settings})[k]();
+}
+function modal(html) { document.getElementById("modal").innerHTML = html ? `<div class="modal" onclick="if(event.target===this)modal('')"><div class="card">${html}</div></div>` : ""; }
+
+// ---- dashboard
+async function dash() {
+  const s = await api("/admin/stats"); const o = s.orders_by_status || {};
+  view.innerHTML = `<div class="grid">
+    <div class="card stat"><div class="v">${o.new||0}</div><div class="l">Yangi buyurtmalar</div></div>
+    <div class="card stat"><div class="v">${money(s.revenue_30d)}</div><div class="l">Tushum (30 kun)</div></div>
+    <div class="card stat"><div class="v">${s.customers}</div><div class="l">Mijozlar</div></div>
+    <div class="card stat"><div class="v">${s.messages_30d}</div><div class="l">Xabarlar (30 kun)</div></div>
+  </div>
+  <div class="card"><b>Holatlar bo'yicha</b><p>${Object.entries(o).map(([k,v]) => `<span class="pill">${ST[k]||k}: ${v}</span>`).join(" ") || "<span class=muted>Hali buyurtma yo'q</span>"}</p></div>
+  <div class="card"><b>Kam qolgan kitoblar</b>${s.low_stock.length ? "<table>" + s.low_stock.map(b => `<tr><td>${esc(b.title)}</td><td>${b.stock} dona</td></tr>`).join("") + "</table>" : "<p class=muted>Hammasi yetarli</p>"}</div>`;
+}
+
+// ---- orders
+async function orders(filter = "") {
+  const list = await api("/admin/orders" + (filter ? "?status_filter=" + filter : ""));
+  view.innerHTML = `<div class="row" style="margin-bottom:12px"><select onchange="orders(this.value)" style="width:auto">
+    <option value="">Barchasi</option>${Object.entries(ST).map(([k,v]) => `<option value="${k}" ${k===filter?"selected":""}>${v}</option>`).join("")}</select></div>
+  <div class="card"><table><tr><th>#</th><th>Mijoz</th><th>Kitoblar</th><th>Yetkazish</th><th>Summa</th><th>Holat</th></tr>
+  ${list.map(o => `<tr><td>${o.id}<br><span class="muted">${o.channel === "instagram" ? "📸" : "✈️"} ${o.created_at.slice(0,16).replace("T"," ")}</span></td>
+    <td>${esc(o.full_name)}<br><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></td>
+    <td>${o.items.map(i => `${esc(i.title)} × ${i.quantity}`).join("<br>")}</td>
+    <td>${o.delivery_type === "pickup" ? "🏬 Olib ketish" : "🚚 " + esc(o.address)}</td>
+    <td>${money(o.total)}<br><span class="muted">${o.payment_method === "cash" ? "💵 naqd" : "💳 karta"} ${o.is_paid ? "✔️" : ""} ${o.has_receipt ? (o.receipt ? `<a href="${esc(o.receipt)}" target=_blank>chek</a>` : "🧾 chek (Telegram)") : ""}</span></td>
+    <td><select onchange="setStatus(${o.id}, this.value)">${Object.entries(ST).map(([k,v]) => `<option value="${k}" ${k===o.status?"selected":""}>${v}</option>`).join("")}</select></td></tr>`).join("")}
+  </table>${list.length ? "" : "<p class=muted>Buyurtma yo'q</p>"}</div>`;
+}
+async function setStatus(id, status) { await api(`/admin/orders/${id}/status`, {method:"POST", body: JSON.stringify({status})}); }
+
+// ---- books
+let catCache = [];
+async function books() {
+  const [list, cs] = await Promise.all([api("/admin/books"), api("/admin/categories")]); catCache = cs;
+  window._books = list;
+  view.innerHTML = `<div class="row" style="margin-bottom:12px"><button class="btn" onclick="bookForm()">+ Kitob qo'shish</button></div>
+  <div class="card"><table><tr><th></th><th>Kitob</th><th>Bo'lim</th><th>Narx</th><th>Qoldiq</th><th></th></tr>
+  ${list.map(b => `<tr style="${b.is_active ? "" : "opacity:.45"}"><td>${b.image_url ? `<img src="${esc(b.image_url)}" style="width:40px;height:56px;object-fit:cover;border-radius:4px">` : ""}</td>
+    <td><b>${esc(b.title)}</b><br><span class="muted">${esc(b.author)}</span></td><td>${esc(b.category || "—")}</td>
+    <td>${money(b.price)}</td><td>${b.stock}</td>
+    <td class="row"><button class="btn ghost" onclick="bookForm(${b.id})">Tahrirlash</button>${b.is_active ? `<button class="btn ghost" onclick="hideBook(${b.id})">Yashirish</button>` : ""}</td></tr>`).join("")}
+  </table></div>`;
+}
+function bookForm(id) {
+  const b = (window._books || []).find(x => x.id === id) || {title:"",author:"",description:"",price:0,stock:1,language:"o'zbek",pages:"",cover_type:"",image_url:"",keywords:"",category_id:null,is_active:true};
+  const f = (k, l, t = "text") => `<div><label>${l}</label><input id="f_${k}" type="${t}" value="${esc(b[k] ?? "")}"></div>`;
+  modal(`<h3 style="margin-top:0">${id ? "Kitobni tahrirlash" : "Yangi kitob"}</h3>
+    <div class="two">${f("title","Nomi *")}${f("author","Muallif")}${f("price","Narx (so'm) *","number")}${f("stock","Qoldiq (dona)","number")}
+    <div><label>Bo'lim</label><select id="f_category_id"><option value="">—</option>${catCache.map(c => `<option value="${c.id}" ${c.id===b.category_id?"selected":""}>${esc(c.name_uz)}</option>`).join("")}</select></div>
+    ${f("language","Tili")}${f("pages","Betlar soni","number")}${f("cover_type","Muqova")}</div>
+    ${f("image_url","Muqova rasmi (URL)")}
+    <label>Tavsif (AI shu matndan foydalanadi)</label><textarea id="f_description">${esc(b.description)}</textarea>
+    ${f("keywords","Kalit so'zlar (vergul bilan: mavzu, boshqa nomlari, ruscha nomi)")}
+    <label><input type="checkbox" id="f_is_active" style="width:auto" ${b.is_active ? "checked" : ""}> Sotuvda</label>
+    <div class="row" style="margin-top:12px"><button class="btn" onclick="saveBook(${id || 0})">Saqlash</button><button class="btn ghost" onclick="modal('')">Bekor</button></div>`);
+}
+async function saveBook(id) {
+  const v = k => document.getElementById("f_" + k).value;
+  const body = { title:v("title"), author:v("author"), price:Number(v("price"))||0, stock:Number(v("stock"))||0, language:v("language"),
+    pages: v("pages") ? Number(v("pages")) : null, cover_type:v("cover_type"), image_url:v("image_url"), description:v("description"),
+    keywords:v("keywords"), category_id: v("category_id") ? Number(v("category_id")) : null, is_active: document.getElementById("f_is_active").checked };
+  if (!body.title) return alert("Nomini kiriting");
+  await api("/admin/books" + (id ? "/" + id : ""), { method: id ? "PUT" : "POST", body: JSON.stringify(body) });
+  modal(""); books();
+}
+async function hideBook(id) { if (confirm("Kitob sotuvdan olinsinmi?")) { await api("/admin/books/" + id, {method:"DELETE"}); books(); } }
+
+// ---- categories
+async function cats() {
+  const list = await api("/admin/categories");
+  view.innerHTML = `<div class="card"><div class="two"><div><label>Nomi (o'zbekcha)</label><input id="cn_uz"></div><div><label>Nomi (ruscha)</label><input id="cn_ru"></div></div>
+    <div class="row" style="margin-top:8px"><button class="btn" onclick="addCat()">+ Bo'lim qo'shish</button></div></div>
+  <div class="card"><table><tr><th>Nomi</th><th>Ruscha</th><th>Tartib</th><th></th></tr>
+  ${list.map(c => `<tr><td>${esc(c.name_uz)}</td><td>${esc(c.name_ru)}</td><td>${c.sort_order}</td><td><button class="btn ghost" onclick="delCat(${c.id})">O'chirish</button></td></tr>`).join("")}</table></div>`;
+}
+async function addCat() { if (!cn_uz.value) return; await api("/admin/categories", {method:"POST", body: JSON.stringify({name_uz:cn_uz.value, name_ru:cn_ru.value})}); cats(); }
+async function delCat(id) { if (confirm("Bo'lim o'chirilsinmi? Kitoblari bo'limsiz qoladi.")) { await api("/admin/categories/" + id, {method:"DELETE"}); cats(); } }
+
+// ---- chats
+let currentChat = null;
+async function chats() {
+  const list = await api("/admin/chats");
+  view.innerHTML = `<div class="chat"><div class="card clist" style="padding:0;overflow:auto;max-height:600px">
+    ${list.map(c => `<div class="item ${c.customer_id===currentChat?"on":""}" onclick="openChat(${c.customer_id})">
+      <b>${c.platform === "instagram" ? "📸" : "✈️"} ${esc(c.name || (c.username ? "@" + c.username : "Mijoz #" + c.customer_id))}</b> ${c.ai_paused ? '<span class="pill">operator</span>' : ""}
+      <div class="muted">${esc(c.last_text)}</div></div>`).join("") || "<p class='muted' style='padding:12px'>Hali chat yo'q</p>"}
+  </div><div class="card" id="chatbox"><p class="muted">Chatni tanlang</p></div></div>`;
+  if (currentChat) openChat(currentChat);
+}
+async function openChat(id) {
+  currentChat = id; clearInterval(chatTimer);
+  const render = async () => {
+    const d = await api("/admin/chats/" + id); const c = d.customer;
+    chatbox.innerHTML = `<div class="row"><b>${esc(c.name || "Mijoz")}</b><span class="muted">${esc(c.phone || "")}</span><span style="flex:1"></span>
+      ${c.ai_paused ? `<span class="pill">AI to'xtatilgan</span><button class="btn ghost" onclick="pause(${id},false)">AI ni yoqish</button>`
+                    : `<button class="btn ghost" onclick="pause(${id},true)">AI ni to'xtatish</button>`}</div>
+      <div class="msgs" id="msgs">${d.messages.map(m => `<div class="m ${m.role}">${esc(m.text)}<small>${{user:"Mijoz",ai:"AI",operator:"Operator"}[m.role]||m.role} · ${m.at.slice(11,16)}</small></div>`).join("")}</div>
+      <div class="row" style="margin-top:8px"><input id="reply" placeholder="Javob yozing (AI 30 daqiqaga to'xtaydi)" onkeydown="if(event.key==='Enter')send(${id})" style="flex:1"><button class="btn" onclick="send(${id})">Yuborish</button></div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+  };
+  document.querySelectorAll(".clist .item").forEach(e => e.classList.remove("on"));
+  await render();
+  chatTimer = setInterval(() => { if (!document.activeElement || document.activeElement.id !== "reply" || !reply.value) render(); }, 8000);
+}
+async function send(id) { const t = reply.value.trim(); if (!t) return; await api(`/admin/chats/${id}/send`, {method:"POST", body: JSON.stringify({text:t})}); openChat(id); }
+async function pause(id, paused) { await api(`/admin/chats/${id}/pause`, {method:"POST", body: JSON.stringify({paused, minutes: 60*24})}); openChat(id); }
+
+// ---- settings
+const SETTINGS = [
+  ["shop_name","Do'kon nomi"],["assistant_name","Menejer ismi (AI shu nomdan yozadi)"],["about","Do'kon haqida","ta"],
+  ["card_number","Karta raqami"],["card_holder","Karta egasi"],["delivery_price","Yetkazib berish narxi (so'm)"],
+  ["free_delivery_from","Bepul yetkazish (so'mdan yuqori)"],["delivery_info","Yetkazib berish shartlari","ta"],["pickup_address","Olib ketish manzili"],
+  ["working_hours","Ish vaqti"],["contact_phone","Telefon"],["contact_telegram","Telegram"],
+  ["cash_on_delivery","Naqd to'lovga ruxsat","yn"],["comment_auto_dm","Instagram izohlariga Direct'da javob","yn"],
+  ["extra_instructions","AI uchun qo'shimcha ko'rsatmalar (aksiyalar, ohang, taqiqlar)","ta"],
+];
+async function settings() {
+  const s = await api("/admin/settings");
+  view.innerHTML = `<div class="card">${SETTINGS.map(([k,l,t]) => `<label>${l}</label>` + (t === "ta" ? `<textarea id="s_${k}">${esc(s[k])}</textarea>`
+    : t === "yn" ? `<select id="s_${k}"><option value="1" ${s[k]==="1"?"selected":""}>Ha</option><option value="0" ${s[k]!=="1"?"selected":""}>Yo'q</option></select>`
+    : `<input id="s_${k}" value="${esc(s[k])}">`)).join("")}
+    <div class="row" style="margin-top:12px"><button class="btn" onclick="saveSettings()">Saqlash</button><span id="saved" class="muted"></span></div></div>`;
+}
+async function saveSettings() {
+  const body = Object.fromEntries(SETTINGS.map(([k]) => [k, document.getElementById("s_" + k).value]));
+  await api("/admin/settings", {method:"PUT", body: JSON.stringify(body)}); saved.textContent = "Saqlandi ✓";
+}
+
+token ? start() : logout();
+</script>
+</body>
+</html>

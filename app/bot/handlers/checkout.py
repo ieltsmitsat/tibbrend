@@ -1,0 +1,201 @@
+"""Checkout flow: name → phone → delivery → address → payment → confirm → (receipt)."""
+
+import re
+
+from aiogram import F, Router
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
+from aiogram.types import CallbackQuery, Message
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.bot import keyboards as kb
+from app.bot.texts import t
+from app.db.models import Book, Customer
+from app.services import catalog, notify, orders, shop_settings
+from app.services.catalog import money
+
+router = Router(name="checkout")
+router.message.filter(F.chat.type == "private")
+router.callback_query.filter(F.message.chat.type == "private")
+
+PHONE_RE = re.compile(r"^\+?\d{9,15}$")
+
+
+class Checkout(StatesGroup):
+    name = State()
+    phone = State()
+    delivery = State()
+    address = State()
+    payment = State()
+    confirm = State()
+    receipt = State()
+
+
+def normalize_phone(raw: str) -> str | None:
+    digits = re.sub(r"[\s()\-]", "", raw)
+    if not PHONE_RE.match(digits):
+        return None
+    if len(digits) == 9 and not digits.startswith("+"):
+        digits = "+998" + digits
+    elif not digits.startswith("+"):
+        digits = "+" + digits
+    return digits
+
+
+async def _lines(session: AsyncSession, customer: Customer, data: dict[str, object]) -> list[tuple[Book, int]]:
+    if data.get("book_id"):
+        book = await catalog.get_book(session, int(str(data["book_id"])))
+        return [(book, 1)] if book else []
+    return [(it.book, it.quantity) for it in await orders.get_cart(session, customer.id)]
+
+
+async def _start(message: Message, state: FSMContext, lang: str, book_id: int | None) -> None:
+    await state.clear()
+    await state.update_data(book_id=book_id)
+    await state.set_state(Checkout.name)
+    await message.answer(t("ask_name", lang), reply_markup=kb.remove_kb)
+
+
+@router.callback_query(F.data.startswith("buy:"))
+async def buy_now(call: CallbackQuery, state: FSMContext, session: AsyncSession, lang: str) -> None:
+    book = await catalog.get_book(session, int((call.data or "buy:0").split(":")[1]))
+    if book is None or not book.in_stock:
+        await call.answer(t("out_of_stock", lang), show_alert=True)
+        return
+    await _start(call.message, state, lang, book.id)  # type: ignore[arg-type]
+    await call.answer()
+
+
+@router.callback_query(F.data == "cart:checkout")
+async def checkout_cart(call: CallbackQuery, state: FSMContext, session: AsyncSession, customer: Customer, lang: str) -> None:
+    if not await orders.get_cart(session, customer.id):
+        await call.answer(t("cart_empty", lang), show_alert=True)
+        return
+    await _start(call.message, state, lang, None)  # type: ignore[arg-type]
+    await call.answer()
+
+
+@router.message(Checkout.name, F.text)
+async def got_name(message: Message, state: FSMContext, lang: str) -> None:
+    await state.update_data(full_name=(message.text or "").strip()[:100])
+    await state.set_state(Checkout.phone)
+    await message.answer(t("ask_phone", lang), reply_markup=kb.phone_kb(lang))
+
+
+@router.message(Checkout.phone, F.contact | F.text)
+async def got_phone(message: Message, state: FSMContext, lang: str) -> None:
+    raw = message.contact.phone_number if message.contact else (message.text or "")
+    phone = normalize_phone(raw)
+    if phone is None:
+        await message.answer(t("bad_phone", lang))
+        return
+    await state.update_data(phone=phone)
+    await state.set_state(Checkout.delivery)
+    await message.answer("👍", reply_markup=kb.remove_kb)
+    await message.answer(t("ask_delivery", lang), reply_markup=kb.delivery_kb(lang))
+
+
+@router.callback_query(Checkout.delivery, F.data.startswith("dl:"))
+async def got_delivery(call: CallbackQuery, state: FSMContext, session: AsyncSession, lang: str) -> None:
+    delivery = "pickup" if call.data == "dl:pickup" else "delivery"
+    await state.update_data(delivery_type=delivery)
+    await call.answer()
+    if delivery == "delivery":
+        await state.set_state(Checkout.address)
+        await call.message.answer(t("ask_address", lang), reply_markup=kb.location_kb(lang))  # type: ignore[union-attr]
+        return
+    await state.update_data(address="")
+    await _ask_payment(call.message, state, session, lang)  # type: ignore[arg-type]
+
+
+@router.message(Checkout.address, F.location | F.text)
+async def got_address(message: Message, state: FSMContext, session: AsyncSession, lang: str) -> None:
+    if message.location:
+        address = f"📍 https://maps.google.com/?q={message.location.latitude},{message.location.longitude}"
+    else:
+        address = (message.text or "").strip()[:500]
+    await state.update_data(address=address)
+    await message.answer("👍", reply_markup=kb.remove_kb)
+    await _ask_payment(message, state, session, lang)
+
+
+async def _ask_payment(message: Message, state: FSMContext, session: AsyncSession, lang: str) -> None:
+    cfg = await shop_settings.get_all(session)
+    await state.set_state(Checkout.payment)
+    await message.answer(t("ask_payment", lang), reply_markup=kb.payment_kb(lang, cfg["cash_on_delivery"] == "1"))
+
+
+@router.callback_query(Checkout.payment, F.data.startswith("pay:"))
+async def got_payment(call: CallbackQuery, state: FSMContext, session: AsyncSession, customer: Customer, lang: str) -> None:
+    await state.update_data(payment_method="cash" if call.data == "pay:cash" else "card")
+    data = await state.get_data()
+    lines = await _lines(session, customer, data)
+    items_total = sum(b.price * q for b, q in lines)
+    delivery_price = await orders.calc_delivery(session, items_total, str(data["delivery_type"]))
+    uz = lang != "ru"
+    summary = [f"• {b.title} × {q} = {money(b.price * q)}" for b, q in lines]
+    if data["delivery_type"] == "delivery":
+        summary.append(f"🚚 {money(delivery_price) if delivery_price else ('bepul' if uz else 'бесплатно')}")
+        summary.append(f"📍 {data['address']}")
+    else:
+        summary.append("🏬 " + ("Olib ketish" if uz else "Самовывоз"))
+    summary.append(f"👤 {data['full_name']}, 📞 {data['phone']}")
+    summary.append(f"💰 {'Jami' if uz else 'Итого'}: {money(items_total + delivery_price)}")
+    await state.set_state(Checkout.confirm)
+    await call.message.answer(t("confirm_order", lang, summary="\n".join(summary)), reply_markup=kb.confirm_kb(lang))  # type: ignore[union-attr]
+    await call.answer()
+
+
+@router.callback_query(Checkout.confirm, F.data.startswith("ok:"))
+async def confirm(call: CallbackQuery, state: FSMContext, session: AsyncSession, customer: Customer, lang: str) -> None:
+    msg: Message = call.message  # type: ignore[assignment]
+    await call.answer()
+    if call.data == "ok:no":
+        await state.clear()
+        await msg.answer(t("cancelled", lang), reply_markup=kb.main_menu(lang))
+        return
+    data = await state.get_data()
+    lines = await _lines(session, customer, data)
+    draft = orders.OrderDraft(
+        full_name=str(data["full_name"]),
+        phone=str(data["phone"]),
+        delivery_type=str(data["delivery_type"]),
+        address=str(data.get("address") or ""),
+        payment_method=str(data["payment_method"]),
+    )
+    try:
+        order = await orders.create_order(session, customer, lines, draft, channel="telegram")
+    except orders.OrderError as exc:
+        await state.clear()
+        title = str(exc).split(":", 1)[1] if ":" in str(exc) else ""
+        await msg.answer(t("stock_error", lang, title=title), reply_markup=kb.main_menu(lang))
+        return
+    if not data.get("book_id"):
+        await orders.clear_cart(session, customer.id)
+    await msg.edit_reply_markup(reply_markup=None)
+    await msg.answer(t("order_created", lang, id=order.id), reply_markup=kb.main_menu(lang))
+    await notify.notify_new_order(order)
+
+    if order.payment_method == "card":
+        cfg = await shop_settings.get_all(session)
+        await state.set_state(Checkout.receipt)
+        await state.update_data(order_id=order.id)
+        await msg.answer(
+            t("pay_card", lang, card=cfg["card_number"], holder=cfg["card_holder"], total=money(order.total))
+        )
+    else:
+        await state.clear()
+
+
+@router.message(Checkout.receipt, F.photo | F.document)
+async def got_receipt(message: Message, state: FSMContext, session: AsyncSession, lang: str) -> None:
+    data = await state.get_data()
+    order = await orders.get_order(session, int(data["order_id"]))
+    await state.clear()
+    if order is None:
+        return
+    file_id = message.photo[-1].file_id if message.photo else message.document.file_id  # type: ignore[union-attr]
+    order.receipt_file_id = file_id
+    await session.commit()
+    await message.answer(t("receipt_received", lang))
+    await notify.send_receipt(order, file_id, is_photo=bool(message.photo))

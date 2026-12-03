@@ -1,0 +1,203 @@
+"""Cart and order logic shared by Telegram, Instagram and the admin panel."""
+
+from dataclasses import dataclass
+
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.db.models import ORDER_STATUSES, Book, CartItem, Customer, Order, OrderItem
+from app.services import shop_settings
+
+
+class OrderError(Exception):
+    """Raised when an order cannot be created (e.g. a book is out of stock)."""
+
+
+# --- Cart -----------------------------------------------------------------------------
+
+
+async def get_cart(session: AsyncSession, customer_id: int) -> list[CartItem]:
+    stmt = (
+        select(CartItem)
+        .options(selectinload(CartItem.book))
+        .where(CartItem.customer_id == customer_id)
+        .order_by(CartItem.id)
+    )
+    return list((await session.execute(stmt)).scalars().all())
+
+
+async def add_to_cart(session: AsyncSession, customer_id: int, book_id: int, quantity: int = 1) -> None:
+    stmt = select(CartItem).where(CartItem.customer_id == customer_id, CartItem.book_id == book_id)
+    item = (await session.execute(stmt)).scalar_one_or_none()
+    if item is None:
+        session.add(CartItem(customer_id=customer_id, book_id=book_id, quantity=quantity))
+    else:
+        item.quantity += quantity
+    await session.commit()
+
+
+async def change_cart_quantity(session: AsyncSession, customer_id: int, book_id: int, delta: int) -> None:
+    stmt = select(CartItem).where(CartItem.customer_id == customer_id, CartItem.book_id == book_id)
+    item = (await session.execute(stmt)).scalar_one_or_none()
+    if item is None:
+        return
+    item.quantity += delta
+    if item.quantity <= 0:
+        await session.delete(item)
+    await session.commit()
+
+
+async def clear_cart(session: AsyncSession, customer_id: int) -> None:
+    await session.execute(delete(CartItem).where(CartItem.customer_id == customer_id))
+    await session.commit()
+
+
+# --- Orders ---------------------------------------------------------------------------
+
+
+@dataclass
+class OrderDraft:
+    full_name: str
+    phone: str
+    delivery_type: str  # delivery | pickup
+    address: str
+    payment_method: str  # card | cash
+    note: str = ""
+
+
+async def calc_delivery(session: AsyncSession, items_total: int, delivery_type: str) -> int:
+    if delivery_type != "delivery":
+        return 0
+    cfg = await shop_settings.get_all(session)
+    free_from = shop_settings.as_int(cfg, "free_delivery_from")
+    if free_from and items_total >= free_from:
+        return 0
+    return shop_settings.as_int(cfg, "delivery_price")
+
+
+async def create_order(
+    session: AsyncSession,
+    customer: Customer,
+    lines: list[tuple[Book, int]],
+    draft: OrderDraft,
+    channel: str,
+) -> Order:
+    """Create an order, reserve stock and remember the customer's contact details."""
+    if not lines:
+        raise OrderError("empty")
+    for book, qty in lines:
+        if not book.is_active or book.stock < qty:
+            raise OrderError(f"out_of_stock:{book.title}")
+
+    items_total = sum(book.price * qty for book, qty in lines)
+    delivery_price = await calc_delivery(session, items_total, draft.delivery_type)
+    order = Order(
+        customer_id=customer.id,
+        channel=channel,
+        full_name=draft.full_name,
+        phone=draft.phone,
+        delivery_type=draft.delivery_type,
+        address=draft.address,
+        payment_method=draft.payment_method,
+        note=draft.note,
+        items_total=items_total,
+        delivery_price=delivery_price,
+        total=items_total + delivery_price,
+    )
+    for book, qty in lines:
+        order.items.append(OrderItem(book_id=book.id, title=book.title, price=book.price, quantity=qty))
+        book.stock -= qty
+    customer.full_name = draft.full_name or customer.full_name
+    customer.phone = draft.phone or customer.phone
+    if draft.address:
+        customer.address = draft.address
+    session.add(order)
+    await session.commit()
+    return await get_order(session, order.id)  # type: ignore[return-value]
+
+
+async def get_order(session: AsyncSession, order_id: int) -> Order | None:
+    stmt = (
+        select(Order)
+        .options(selectinload(Order.items), selectinload(Order.customer))
+        .where(Order.id == order_id)
+    )
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def list_orders(
+    session: AsyncSession, status: str | None = None, customer_id: int | None = None, limit: int = 200
+) -> list[Order]:
+    stmt = (
+        select(Order)
+        .options(selectinload(Order.items), selectinload(Order.customer))
+        .order_by(Order.id.desc())
+        .limit(limit)
+    )
+    if status:
+        stmt = stmt.where(Order.status == status)
+    if customer_id is not None:
+        stmt = stmt.where(Order.customer_id == customer_id)
+    return list((await session.execute(stmt)).scalars().all())
+
+
+async def set_status(session: AsyncSession, order_id: int, status: str) -> Order:
+    if status not in ORDER_STATUSES:
+        raise OrderError(f"bad_status:{status}")
+    order = await get_order(session, order_id)
+    if order is None:
+        raise OrderError("not_found")
+    if status == "cancelled" and order.status != "cancelled":
+        # return reserved stock
+        for item in order.items:
+            if item.book_id:
+                book = await session.get(Book, item.book_id)
+                if book:
+                    book.stock += item.quantity
+    order.status = status
+    if status in ("confirmed", "shipped", "delivered") and order.payment_method == "card":
+        order.is_paid = True
+    await session.commit()
+    return order
+
+
+STATUS_LABELS = {
+    "uz": {
+        "new": "🆕 Yangi",
+        "confirmed": "✅ Tasdiqlandi",
+        "shipped": "🚚 Yo'lda",
+        "delivered": "📦 Yetkazildi",
+        "cancelled": "❌ Bekor qilindi",
+    },
+    "ru": {
+        "new": "🆕 Новый",
+        "confirmed": "✅ Подтверждён",
+        "shipped": "🚚 В пути",
+        "delivered": "📦 Доставлен",
+        "cancelled": "❌ Отменён",
+    },
+}
+
+
+def status_label(status: str, lang: str = "uz") -> str:
+    return STATUS_LABELS.get(lang, STATUS_LABELS["uz"]).get(status, status)
+
+
+def order_summary(order: Order, lang: str = "uz") -> str:
+    from app.services.catalog import money
+
+    uz = lang != "ru"
+    lines = [f"🧾 {'Buyurtma' if uz else 'Заказ'} #{order.id} — {status_label(order.status, lang)}"]
+    for it in order.items:
+        lines.append(f"• {it.title} × {it.quantity} = {money(it.price * it.quantity)}")
+    if order.delivery_type == "delivery":
+        lines.append(f"🚚 {'Yetkazib berish' if uz else 'Доставка'}: {money(order.delivery_price) if order.delivery_price else ('bepul' if uz else 'бесплатно')}")
+        if order.address:
+            lines.append(f"📍 {order.address}")
+    else:
+        lines.append(f"🏬 {'Olib ketish' if uz else 'Самовывоз'}")
+    pay = {"card": "💳 Karta" if uz else "💳 Карта", "cash": "💵 Naqd" if uz else "💵 Наличные"}
+    lines.append(f"{pay.get(order.payment_method, order.payment_method)}{' ✔️' if order.is_paid else ''}")
+    lines.append(f"💰 {'Jami' if uz else 'Итого'}: {money(order.total)}")
+    return "\n".join(lines)

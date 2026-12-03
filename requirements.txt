@@ -1,0 +1,11 @@
+aiogram>=3.17,<4
+fastapi>=0.115
+uvicorn[standard]>=0.34
+pydantic-settings>=2.7
+sqlalchemy[asyncio]>=2.0.36
+asyncpg>=0.30
+aiosqlite>=0.20
+google-genai>=1.0
+openai>=1.60
+httpx>=0.28
+redis>=5.2

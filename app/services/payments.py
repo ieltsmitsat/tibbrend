@@ -113,6 +113,33 @@ async def _mark_paid(session: AsyncSession, payment: Payment, is_test: bool) -> 
     )
 
 
+async def mark_paid_manually(session: AsyncSession, order_id: int, client: TolovApiClient | None = None) -> Order:
+    """Admin confirms the money arrived (receipt checked, cash collected). Releases any pending TolovAPI reservation,
+    so the customer is not asked to pay again and the reserved amount is freed for other customers."""
+    client = client or tolovapi
+    order = await orders.get_order(session, order_id)
+    if order is None:
+        raise orders.OrderError("not_found")
+    if order.status == "cancelled":
+        raise orders.OrderError("cancelled")
+    if order.is_paid:
+        return order
+    pending = (await session.execute(select(Payment).where(Payment.order_id == order.id, Payment.status == "pending"))).scalars()
+    for payment in pending:
+        try:
+            await client.cancel(payment.payment_id)
+        except TolovApiError as exc:
+            logger.info("Cancel of payment %s failed: %s", payment.payment_id, exc)
+        payment.status = "cancel"
+    order.is_paid = True
+    if order.status == "new":
+        order.status = "confirmed"
+    await session.commit()
+    lang = order.customer.language or "uz"
+    await customer_notify.send_text(order.customer, t("pay_paid", lang, id=order.id))
+    return order
+
+
 async def _mark_cancelled(session: AsyncSession, payment: Payment) -> None:
     payment.status = "cancel"
     await session.commit()

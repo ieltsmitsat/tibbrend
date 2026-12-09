@@ -190,7 +190,10 @@ async def set_status(session: AsyncSession, order_id: int, status: str) -> Order
                 if book:
                     book.stock += item.quantity
     order.status = status
-    if status in ("confirmed", "shipped", "delivered") and order.payment_method == "card":
+    # Status and payment are separate: confirming or shipping a card order does NOT mean the money arrived.
+    # Card orders become paid only via TolovAPI or an explicit "payment received" action (payments.mark_paid_manually).
+    # Cash is collected by the courier, so a delivered cash order is paid.
+    if status == "delivered" and order.payment_method == "cash":
         order.is_paid = True
     await session.commit()
     return order

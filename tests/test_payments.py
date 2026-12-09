@@ -158,3 +158,58 @@ async def test_api_error_falls_back_to_manual(session, fake):
     order = await make_order(session)
     client = TolovApiClient(transport=httpx.MockTransport(broken))
     assert await payments.start_payment(session, order, client=client) is None
+
+
+# --- status vs payment: confirming an order must not mark it paid -------------------------
+
+
+async def test_admin_confirm_before_payment_keeps_order_unpaid_and_payable(session, fake):
+    order = await make_order(session)
+    payment = await payments.start_payment(session, order)
+    assert payment is not None
+    async with SessionLocal() as s:
+        for st in ("confirmed", "shipped", "delivered"):
+            confirmed = await orders.set_status(s, order.id, st)
+            assert confirmed.is_paid is False, st
+    # the reservation is still checked, and the money still marks the order paid when it arrives
+    fake.status[payment.payment_id]["status"] = "paid"
+    await payments.poll_once()
+    async with SessionLocal() as s:
+        assert (await orders.get_order(s, order.id)).is_paid is True
+
+
+async def test_repay_still_possible_after_admin_confirmed(session, fake):
+    order = await make_order(session)
+    first = await payments.start_payment(session, order)
+    fake.status[first.payment_id]["status"] = "cancel"  # reservation expired, customer did not pay
+    await payments.poll_once()
+    async with SessionLocal() as s:
+        await orders.set_status(s, order.id, "confirmed")
+        again = await payments.start_payment(s, await orders.get_order(s, order.id))
+    assert again is not None and again.payment_id != first.payment_id
+
+
+async def test_manual_mark_paid_releases_pending_reservation(session, fake):
+    order = await make_order(session)
+    payment = await payments.start_payment(session, order)
+    async with SessionLocal() as s:
+        paid = await payments.mark_paid_manually(s, order.id)
+        assert paid.is_paid is True and paid.status == "confirmed"
+        assert (await s.get(Payment, payment.id)).status == "cancel"
+    assert ("payment/cancel", {"shop_id": 42, "payment_id": payment.payment_id}) in fake.calls
+    assert any("To'lov qabul qilindi" in m for m in fake.sent)
+
+
+async def test_manual_mark_paid_refuses_cancelled_order(session, fake):
+    order = await make_order(session)
+    async with SessionLocal() as s:
+        await orders.set_status(s, order.id, "cancelled")
+        with pytest.raises(orders.OrderError):
+            await payments.mark_paid_manually(s, order.id)
+
+
+async def test_cash_order_paid_on_delivery_only(session, fake):
+    order = await make_order(session, payment_method="cash")
+    async with SessionLocal() as s:
+        assert (await orders.set_status(s, order.id, "confirmed")).is_paid is False
+        assert (await orders.set_status(s, order.id, "delivered")).is_paid is True

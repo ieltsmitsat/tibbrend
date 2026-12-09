@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.db.models import Order
-from app.services import customer_notify, orders
+from app.services import customer_notify, orders, payments
 
 router = Router(name="admin")
 
@@ -35,7 +35,31 @@ async def change_status(call: CallbackQuery, session: AsyncSession) -> None:
     who = call.from_user.full_name
     await call.answer(orders.status_label(status))
     if call.message is not None:
-        await call.message.reply(f"#{order.id} → {orders.status_label(status)} ({who})")  # type: ignore[union-attr]
+        text = f"#{order.id} → {orders.status_label(status)} ({who})"
+        if order.payment_method == "card" and not order.is_paid and status != "cancelled":
+            text += "\n⚠️ To'lov hali kelmagan. Pul tushgach \"💰 To'lov keldi\" ni bosing (TolovAPI bo'lsa, o'zi belgilaydi)."
+        await call.message.reply(text)  # type: ignore[union-attr]
+
+
+@router.callback_query(F.data.startswith("adm:paid:"))
+async def mark_paid(call: CallbackQuery, session: AsyncSession) -> None:
+    chat_id = call.message.chat.id if call.message else None
+    if not _is_admin(call.from_user.id, chat_id):
+        await call.answer("Ruxsat yo'q", show_alert=True)
+        return
+    order_id = int((call.data or "adm:paid:0").split(":")[2])
+    existing = await orders.get_order(session, order_id)
+    if existing is not None and existing.is_paid:
+        await call.answer("Bu buyurtma allaqachon to'langan", show_alert=True)
+        return
+    try:
+        order = await payments.mark_paid_manually(session, order_id)
+    except orders.OrderError as exc:
+        await call.answer("Bekor qilingan buyurtma" if str(exc) == "cancelled" else str(exc), show_alert=True)
+        return
+    await call.answer("💰 To'langan deb belgilandi")
+    if call.message is not None:
+        await call.message.reply(f"#{order.id} → 💰 to'lov qabul qilindi ({call.from_user.full_name})")  # type: ignore[union-attr]
 
 
 @router.message(Command("stats"))

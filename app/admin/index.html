@@ -110,7 +110,9 @@ async function dash() {
 }
 
 // ---- orders
-async function orders(filter = "") {
+let ordFilter = "";
+async function orders(filter = ordFilter) {
+  ordFilter = filter;
   const list = await api("/admin/orders" + (filter ? "?status_filter=" + filter : ""));
   view.innerHTML = `<div class="row" style="margin-bottom:12px"><select onchange="orders(this.value)" style="width:auto">
     <option value="">Barchasi</option>${Object.entries(ST).map(([k,v]) => `<option value="${k}" ${k===filter?"selected":""}>${v}</option>`).join("")}</select></div>
@@ -119,11 +121,15 @@ async function orders(filter = "") {
     <td>${esc(o.full_name)}<br><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></td>
     <td>${o.items.map(i => `${esc(i.title)} × ${i.quantity}`).join("<br>")}</td>
     <td>${o.delivery_type === "pickup" ? "🏬 Olib ketish" : "🚚 " + esc(o.address)}</td>
-    <td>${money(o.total)}<br><span class="muted">${o.payment_method === "cash" ? "💵 naqd" : "💳 karta"} ${o.is_paid ? "✔️" : ""} ${o.has_receipt ? (o.receipt ? `<a href="${esc(o.receipt)}" target=_blank>chek</a>` : "🧾 chek (Telegram)") : ""}</span></td>
+    <td>${money(o.total)}<br><span class="muted">${o.payment_method === "cash" ? "💵 naqd" : "💳 karta"} ${o.is_paid ? '<span class="pill">✔️ to\'langan</span>' : o.status === "cancelled" ? "" : `<b style="color:var(--warn)">to'lanmagan</b> <button class="btn ghost" style="padding:2px 8px" onclick="markPaid(${o.id})">💰 To'lov keldi</button>`} ${o.has_receipt ? (o.receipt ? `<a href="${esc(o.receipt)}" target=_blank>chek</a>` : "🧾 chek (Telegram)") : ""}</span></td>
     <td><select onchange="setStatus(${o.id}, this.value)">${Object.entries(ST).map(([k,v]) => `<option value="${k}" ${k===o.status?"selected":""}>${v}</option>`).join("")}</select></td></tr>`).join("")}
   </table>${list.length ? "" : "<p class=muted>Buyurtma yo'q</p>"}</div>`;
 }
-async function setStatus(id, status) { await api(`/admin/orders/${id}/status`, {method:"POST", body: JSON.stringify({status})}); }
+async function setStatus(id, status) { await api(`/admin/orders/${id}/status`, {method:"POST", body: JSON.stringify({status})}); orders(); }
+async function markPaid(id) {
+  if (!confirm(`#${id}: pul haqiqatan tushganini tekshirdingizmi? Buyurtma "to'langan" deb belgilanadi.`)) return;
+  await api(`/admin/orders/${id}/paid`, {method:"POST"}); orders();
+}
 
 // ---- books
 let catCache = [];

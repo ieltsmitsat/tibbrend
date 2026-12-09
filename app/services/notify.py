@@ -8,7 +8,7 @@ from app.bot.instance import bot
 from app.core.config import settings
 from app.db.models import Customer, Order
 from app.services.catalog import money
-from app.services.orders import order_summary
+from app.services.orders import find_location, order_summary
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +56,12 @@ async def notify_new_order(order: Order) -> None:
     if order.note:
         text += f"\n📝 {order.note}"
     await send_to_admins(text, order_admin_keyboard(order.id))
+    point = find_location(order.address) if order.delivery_type == "delivery" else None
+    if point and settings.BOT_TOKEN and settings.ADMIN_GROUP_ID:
+        try:  # a real map pin under the order, like a location sent in Telegram
+            await bot.send_location(settings.ADMIN_GROUP_ID, latitude=point[0], longitude=point[1])
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Failed to send order location: %s", exc)
 
 
 async def notify_needs_human(customer: Customer, message: str, channel: str) -> None:

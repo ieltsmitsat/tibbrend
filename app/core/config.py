@@ -22,7 +22,17 @@ class Settings(BaseSettings):
     WEBAPP_URL: str = ""
     WEBAPP_INIT_DATA_TTL: int = 86400  # seconds a Telegram initData signature stays valid
 
-    @field_validator("ADMIN_GROUP_ID", mode="before")
+    # TolovAPI (tolovapi.uz, @AvtoTolovApp): automatic HUMO/UZCARD payment confirmation. Empty = manual receipts.
+    TOLOVAPI_SHOP_ID: int | None = None
+    TOLOVAPI_KEY: str = ""
+    TOLOVAPI_URL: str = "https://tolovapi.uz/api"
+    TOLOVAPI_POLL_SECONDS: float = 3.0
+
+    @property
+    def tolovapi_enabled(self) -> bool:
+        return bool(self.TOLOVAPI_SHOP_ID and self.TOLOVAPI_KEY)
+
+    @field_validator("ADMIN_GROUP_ID", "TOLOVAPI_SHOP_ID", mode="before")
     @classmethod
     def _empty_group_is_none(cls, v: Any) -> Any:
         # .env.example ships "ADMIN_GROUP_ID=" empty; treat that as "not configured" instead of crashing

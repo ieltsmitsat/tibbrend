@@ -9,8 +9,9 @@ from app.bot.handlers.checkout import Checkout
 from app.bot.instance import bot, dp
 from app.bot.texts import t
 from app.core.config import settings
-from app.db.models import Order
+from app.db.models import Order, Payment
 from app.services.catalog import money
+from app.services.payments import payment_text
 
 logger = logging.getLogger(__name__)
 
@@ -30,13 +31,17 @@ async def setup_menu_button() -> None:
         logger.warning("Could not set Mini App menu button: %s", exc)
 
 
-async def after_webapp_order(telegram_id: int, order: Order, lang: str, card: str, holder: str) -> None:
-    """Confirm the order in the chat; for card payment ask for the receipt and wait for it there."""
+async def after_webapp_order(
+    telegram_id: int, order: Order, lang: str, card: str, holder: str, payment: Payment | None = None
+) -> None:
+    """Confirm the order in the chat. Card: TolovAPI details, or (without TolovAPI) wait for a receipt photo."""
     if not settings.BOT_TOKEN:
         return
     try:
         await bot.send_message(telegram_id, t("order_created", lang, id=order.id))
-        if order.payment_method == "card":
+        if payment is not None:
+            await bot.send_message(telegram_id, payment_text(payment, order, lang))
+        elif order.payment_method == "card":
             key = StorageKey(bot_id=bot.id, chat_id=telegram_id, user_id=telegram_id)
             await dp.storage.set_state(key, Checkout.receipt.state)
             await dp.storage.set_data(key, {"order_id": order.id})

@@ -9,6 +9,11 @@ os.environ["OPENAI_API_KEY"] = ""
 os.environ["INSTAGRAM_ACCESS_TOKEN"] = ""
 os.environ["INSTAGRAM_APP_SECRET"] = "test_secret"
 os.environ["DEBOUNCE_SECONDS"] = "0.05"
+# never reach real services with keys from a developer's .env
+os.environ["TOLOVAPI_SHOP_ID"] = ""
+os.environ["TOLOVAPI_KEY"] = ""
+os.environ["WEBAPP_URL"] = ""
+os.environ["ADMIN_GROUP_ID"] = ""
 os.environ["ENVIRONMENT"] = "test"
 
 import pytest  # noqa: E402

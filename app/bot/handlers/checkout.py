@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bot import keyboards as kb
 from app.bot.texts import t
 from app.db.models import Book, Customer
-from app.services import catalog, notify, orders, shop_settings
+from app.services import catalog, notify, orders, payments, shop_settings
 from app.services.catalog import money
 from app.services.orders import normalize_phone
 
@@ -97,7 +97,7 @@ async def got_delivery(call: CallbackQuery, state: FSMContext, session: AsyncSes
 @router.message(Checkout.address, F.location | F.text)
 async def got_address(message: Message, state: FSMContext, session: AsyncSession, lang: str) -> None:
     if message.location:
-        address = f"📍 https://maps.google.com/?q={message.location.latitude},{message.location.longitude}"
+        address = orders.location_link(message.location.latitude, message.location.longitude)
     else:
         address = (message.text or "").strip()[:500]
     await state.update_data(address=address)
@@ -163,6 +163,11 @@ async def confirm(call: CallbackQuery, state: FSMContext, session: AsyncSession,
     await notify.notify_new_order(order)
 
     if order.payment_method == "card":
+        payment = await payments.start_payment(session, order)
+        if payment is not None:  # TolovAPI confirms the transfer by itself
+            await state.clear()
+            await msg.answer(payments.payment_text(payment, order, lang))
+            return
         cfg = await shop_settings.get_all(session)
         await state.set_state(Checkout.receipt)
         await state.update_data(order_id=order.id)
@@ -171,6 +176,23 @@ async def confirm(call: CallbackQuery, state: FSMContext, session: AsyncSession,
         )
     else:
         await state.clear()
+
+
+@router.callback_query(F.data.startswith("repay:"))
+async def repay(call: CallbackQuery, session: AsyncSession, customer: Customer, lang: str) -> None:
+    """New TolovAPI payment after the previous 5-minute reservation expired."""
+    order = await orders.get_order(session, int((call.data or "repay:0").split(":")[1]))
+    if order is None or order.customer_id != customer.id:
+        await call.answer()
+        return
+    if order.is_paid:
+        await call.answer(t("pay_paid", lang, id=order.id), show_alert=True)
+        return
+    payment = await payments.start_payment(session, order)
+    await call.answer()
+    if call.message is not None:
+        await call.message.edit_reply_markup(reply_markup=None)  # type: ignore[union-attr]
+        await call.message.answer(payments.payment_text(payment, order, lang) if payment else t("pay_unavailable", lang))  # type: ignore[union-attr]
 
 
 @router.message(Checkout.receipt, F.photo | F.document)

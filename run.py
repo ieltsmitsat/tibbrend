@@ -10,6 +10,7 @@ from app.bot.instance import bot, dp
 from app.bot.setup import setup_dispatcher
 from app.bot.webapp import setup_menu_button
 from app.core.config import settings
+from app.services import payments
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("run")
@@ -33,7 +34,7 @@ async def run_bot() -> None:
 
 async def main() -> None:
     server = uvicorn.Server(uvicorn.Config(app, host=settings.HOST, port=settings.PORT, log_level="info"))
-    await asyncio.gather(server.serve(), run_bot())
+    await asyncio.gather(server.serve(), run_bot(), payments.poll_forever())
 
 
 if __name__ == "__main__":

@@ -68,6 +68,29 @@ TEXTS: dict[str, dict[str, str]] = {
         "uz": "💳 To'lov uchun karta:\n{card}\n{holder}\n\nSumma: {total}\n\nTo'lovdan so'ng chek rasmini (skrinshot) shu yerga yuboring.",
         "ru": "💳 Карта для оплаты:\n{card}\n{holder}\n\nСумма: {total}\n\nПосле оплаты отправьте сюда фото чека (скриншот).",
     },
+    "pay_auto": {
+        "uz": "💳 To'lov: aynan {amount} ni shu kartaga o'tkazing:\n\n{card}\n\n⏳ {minutes} daqiqa ichida o'tkazing. "
+        "Pul tushishi bilan buyurtma o'zi tasdiqlanadi, chek yuborish shart emas.{diff}",
+        "ru": "💳 Оплата: переведите ровно {amount} на эту карту:\n\n{card}\n\n⏳ В течение {minutes} минут. "
+        "Как только деньги поступят, заказ подтвердится автоматически, чек отправлять не нужно.{diff}",
+    },
+    "pay_exact_note": {
+        "uz": "\n\n⚠️ Summa buyurtmadan {extra} ko'p: to'lov aniqlanishi uchun aynan shu summani yuboring.",
+        "ru": "\n\n⚠️ Сумма на {extra} больше заказа: отправьте ровно эту сумму, чтобы платёж определился.",
+    },
+    "pay_paid": {
+        "uz": "✅ To'lov qabul qilindi! Buyurtma #{id} tasdiqlandi.",
+        "ru": "✅ Оплата получена! Заказ #{id} подтверждён.",
+    },
+    "pay_expired": {
+        "uz": "⌛ Buyurtma #{id} uchun to'lov vaqti tugadi. Hali to'lamagan bo'lsangiz, qayta to'lash tugmasini bosing.",
+        "ru": "⌛ Время оплаты заказа #{id} истекло. Если вы ещё не оплатили, нажмите «Оплатить снова».",
+    },
+    "btn_repay": {"uz": "🔄 Qayta to'lash", "ru": "🔄 Оплатить снова"},
+    "pay_unavailable": {
+        "uz": "To'lovni yaratib bo'lmadi. Biroz kutib qayta urinib ko'ring yoki operatorga yozing.",
+        "ru": "Не удалось создать платёж. Попробуйте позже или напишите оператору.",
+    },
     "receipt_received": {
         "uz": "Chek qabul qilindi ✅ To'lovni tekshirib, buyurtmani tasdiqlaymiz.",
         "ru": "Чек получен ✅ Проверим оплату и подтвердим заказ.",

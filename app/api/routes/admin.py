@@ -3,15 +3,15 @@
 from datetime import timedelta
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import require_admin
-from app.db.models import Book, Category, ChatMessage, Customer, Order, utcnow
+from app.db.models import Book, Category, ChatMessage, Customer, Order, Payment, utcnow
 from app.db.session import get_session
-from app.services import catalog, customer_notify, customers, orders, shop_settings
+from app.services import catalog, customer_notify, customers, orders, payments, shop_settings
 from app.services.state import state
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
@@ -65,15 +65,35 @@ def book_out(b: Book) -> dict[str, Any]:
     }
 
 
-def order_out(o: Order) -> dict[str, Any]:
+def customer_out(c: Customer | None) -> dict[str, Any] | None:
+    if c is None:
+        return None
     return {
-        "id": o.id, "status": o.status, "channel": o.channel, "full_name": o.full_name, "phone": o.phone,
-        "delivery_type": o.delivery_type, "address": o.address, "payment_method": o.payment_method,
+        "id": c.id, "platform": c.platform, "telegram_id": c.telegram_id, "instagram_id": c.instagram_id,
+        "username": c.username, "full_name": c.full_name, "phone": c.phone, "language": c.language,
+    }
+
+
+def order_out(o: Order, payment: Payment | None = None) -> dict[str, Any]:
+    """Everything stored for an order, so the panel shows exactly what the bot / Mini App received."""
+    point = orders.find_location(o.address) if o.delivery_type == "delivery" else None
+    return {
+        "id": o.id, "status": o.status, "status_label": orders.status_label(o.status), "channel": o.channel,
+        "full_name": o.full_name, "phone": o.phone,
+        "delivery_type": o.delivery_type, "address": o.address,
+        "address_text": orders.LOCATION_LINE_RE.sub("\n", o.address or "").strip(),
+        "location": {"lat": point[0], "lon": point[1]} if point else None,
+        "payment_method": o.payment_method,
         "is_paid": o.is_paid, "has_receipt": bool(o.receipt_file_id), "receipt": o.receipt_file_id
         if o.receipt_file_id and o.receipt_file_id.startswith("http") else None,
+        "payment": payments.payment_out(payment),
         "items_total": o.items_total, "delivery_price": o.delivery_price, "total": o.total, "note": o.note,
-        "created_at": o.created_at.isoformat(), "customer_id": o.customer_id,
-        "items": [{"title": i.title, "price": i.price, "quantity": i.quantity} for i in o.items],
+        "created_at": o.created_at.isoformat(), "updated_at": o.updated_at.isoformat() if o.updated_at else None,
+        "customer_id": o.customer_id, "customer": customer_out(o.customer),
+        "items": [
+            {"book_id": i.book_id, "title": i.title, "price": i.price, "quantity": i.quantity, "sum": i.price * i.quantity}
+            for i in o.items
+        ],
     }
 
 
@@ -200,9 +220,41 @@ async def delete_book(book_id: int, session: AsyncSession = DB) -> dict[str, boo
 # --- orders --------------------------------------------------------------------------
 
 
+async def latest_payments(session: AsyncSession, order_ids: list[int]) -> dict[int, Payment]:
+    """The newest TolovAPI payment of each order, in one query."""
+    if not order_ids:
+        return {}
+    rows = (
+        await session.execute(select(Payment).where(Payment.order_id.in_(order_ids)).order_by(Payment.id))
+    ).scalars()
+    return {p.order_id: p for p in rows}  # later ids overwrite earlier ones
+
+
 @router.get("/orders")
-async def list_orders(status_filter: str | None = None, session: AsyncSession = DB) -> list[dict[str, Any]]:
-    return [order_out(o) for o in await orders.list_orders(session, status=status_filter or None)]
+async def list_orders(
+    response: Response,
+    status_filter: str | None = None,
+    limit: int = Query(default=500, ge=1, le=5000),
+    offset: int = Query(default=0, ge=0),
+    session: AsyncSession = DB,
+) -> list[dict[str, Any]]:
+    """Newest first. X-Total-Count tells the panel how many orders match, so none are silently cut off."""
+    status_value = status_filter or None
+    total_stmt = select(func.count(Order.id))
+    if status_value:
+        total_stmt = total_stmt.where(Order.status == status_value)
+    response.headers["X-Total-Count"] = str((await session.execute(total_stmt)).scalar() or 0)
+    rows = await orders.list_orders(session, status=status_value, limit=limit, offset=offset)
+    pays = await latest_payments(session, [o.id for o in rows])
+    return [order_out(o, pays.get(o.id)) for o in rows]
+
+
+@router.get("/orders/{order_id}")
+async def get_order(order_id: int, session: AsyncSession = DB) -> dict[str, Any]:
+    order = await orders.get_order(session, order_id)
+    if order is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Buyurtma topilmadi")
+    return order_out(order, await payments.latest_payment(session, order.id))
 
 
 @router.post("/orders/{order_id}/status")
@@ -212,7 +264,8 @@ async def change_order_status(order_id: int, data: StatusIn, session: AsyncSessi
     except orders.OrderError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
     await customer_notify.order_status_changed(order)
-    return order_out(order)
+    await session.refresh(order, ["updated_at"])
+    return order_out(order, await payments.latest_payment(session, order.id))
 
 
 # --- chats ---------------------------------------------------------------------------

@@ -19,7 +19,12 @@
       how: "Qabul qilish", pickup: "Olib ketish", address: "Manzil", addressPh: "Shahar, ko'cha, uy, mo'ljal",
       pay: "To'lov", card: "Karta", cash: "Naqd", note: "Izoh (ixtiyoriy)", order: "Buyurtma berish · {sum}",
       sending: "Yuborilmoqda…", errName: "Ismingizni yozing", errPhone: "Telefon raqam noto'g'ri",
-      errAddress: "Manzilni to'liq yozing", thanks: "Rahmat!", orderNo: "Buyurtma #{id} qabul qilindi",
+      errAddress: "Xaritada belgilang yoki manzilni yozing", thanks: "Rahmat!",
+      onMap: "Manzil xaritada", mapHint: "Xaritani suring: 📍 yetkazib berish nuqtasida tursin",
+      details: "Uy, xonadon, mo'ljal", detailsPh: "Masalan: 12-uy, 45-xonadon, maktab yonida",
+      locating: "Joylashuv aniqlanmoqda…", locErr: "Joylashuvni aniqlab bo'lmadi. Xaritada qo'lda belgilang.",
+      locDenied: "Joylashuvga ruxsat berilmagan. Telegram sozlamalarida ruxsat bering yoki xaritada belgilang.",
+      myLocation: "Mening joylashuvim", orderNo: "Buyurtma #{id} qabul qilindi",
       payCard: "Shu kartaga {sum} o'tkazing", copy: "Nusxa", copied: "Nusxa olindi",
       sendReceipt: "To'lovdan so'ng chek rasmini botga yuboring — bot sizni kutyapti.",
       cashNote: "Kuryer bilan bog'lanamiz, to'lov qabul qilganda.", close: "Botga qaytish",
@@ -28,6 +33,10 @@
       pickupAt: "Olib ketish manzili", hours: "Ish vaqti", networkErr: "Internet bilan muammo, qayta urinib ko'ring",
       openInTg: "Buyurtma berish uchun do'konni Telegram botdan oching", added: "Savatga qo'shildi", paid: "to'langan",
       freeFrom: "{sum} dan ortiq buyurtmaga yetkazib berish bepul", checkoutTitle: "Rasmiylashtirish",
+      payExact: "Aynan {sum} o'tkazing", waiting: "To'lov kutilmoqda… {time}", paidOk: "To'lov qabul qilindi ✅",
+      paidHint: "Buyurtma tasdiqlandi, tez orada yetkazamiz.", expired: "To'lov vaqti tugadi",
+      repay: "Qayta to'lash", autoHint: "Pul tushishi bilan buyurtma o'zi tasdiqlanadi, chek kerak emas.",
+      exactWarn: "Summa aynan shunday bo'lishi kerak, aks holda to'lov aniqlanmaydi.",
     },
     ru: {
       search: "Поиск книги или автора", all: "Все", add: "В корзину", out: "Нет в наличии", left: "Осталось {n} шт",
@@ -38,7 +47,12 @@
       how: "Получение", pickup: "Самовывоз", address: "Адрес", addressPh: "Город, улица, дом, ориентир",
       pay: "Оплата", card: "Карта", cash: "Наличные", note: "Комментарий (необязательно)", order: "Заказать · {sum}",
       sending: "Отправляем…", errName: "Укажите имя", errPhone: "Неверный номер телефона",
-      errAddress: "Укажите полный адрес", thanks: "Спасибо!", orderNo: "Заказ #{id} принят",
+      errAddress: "Отметьте на карте или напишите адрес", thanks: "Спасибо!",
+      onMap: "Адрес на карте", mapHint: "Двигайте карту: 📍 должна стоять на месте доставки",
+      details: "Дом, квартира, ориентир", detailsPh: "Например: дом 12, кв. 45, возле школы",
+      locating: "Определяем местоположение…", locErr: "Не удалось определить местоположение. Отметьте на карте.",
+      locDenied: "Нет доступа к геолокации. Разрешите в настройках Telegram или отметьте на карте.",
+      myLocation: "Моё местоположение", orderNo: "Заказ #{id} принят",
       payCard: "Переведите {sum} на эту карту", copy: "Копировать", copied: "Скопировано",
       sendReceipt: "После оплаты отправьте фото чека боту — бот ждёт.",
       cashNote: "Курьер свяжется с вами, оплата при получении.", close: "Вернуться в бот",
@@ -47,6 +61,10 @@
       pickupAt: "Адрес самовывоза", hours: "Время работы", networkErr: "Проблема с интернетом, попробуйте ещё раз",
       openInTg: "Чтобы оформить заказ, откройте магазин из Telegram-бота", added: "Добавлено в корзину", paid: "оплачен",
       freeFrom: "Бесплатная доставка при заказе от {sum}", checkoutTitle: "Оформление",
+      payExact: "Переведите ровно {sum}", waiting: "Ожидаем оплату… {time}", paidOk: "Оплата получена ✅",
+      paidHint: "Заказ подтверждён, скоро доставим.", expired: "Время оплаты истекло",
+      repay: "Оплатить снова", autoHint: "Как только деньги поступят, заказ подтвердится сам, чек не нужен.",
+      exactWarn: "Сумма должна быть точно такой, иначе платёж не определится.",
     },
   };
 
@@ -316,7 +334,11 @@
         <div class="field"><label>${t("how")}</label>${seg("delivery_type", [["delivery", "🚚 " + t("delivery")], ["pickup", "🏬 " + t("pickup")]])}
           ${f.delivery_type === "delivery" && s.delivery_info ? `<div class="hint">${esc(s.delivery_info)}</div>` : ""}</div>
         ${f.delivery_type === "delivery"
-          ? `<div class="field" style="margin-bottom:0"><label>${t("address")}</label><textarea data-f="address" placeholder="${t("addressPh")}">${esc(f.address)}</textarea>${e.address ? `<div class="err">${e.address}</div>` : ""}</div>`
+          ? `<div class="field"><label>${t("onMap")}</label>
+              <div class="map-wrap"><div id="map"></div><div class="map-pin">📍</div>
+                <button type="button" class="map-me" data-act="locate" title="${t("myLocation")}">➤</button></div>
+              <div class="hint" data-geo>${esc(S.geoLabel || (f.lat != null ? "" : t("mapHint")))}</div></div>
+            <div class="field" style="margin-bottom:0"><label>${t("details")}</label><textarea data-f="address" placeholder="${t("detailsPh")}">${esc(f.address)}</textarea>${e.address ? `<div class="err">${e.address}</div>` : ""}</div>`
           : `<div class="hint">📍 ${t("pickupAt")}: ${esc(s.pickup_address)}<br>🕘 ${t("hours")}: ${esc(s.working_hours)}</div>`}
       </div>
       <div class="section">
@@ -326,10 +348,67 @@
       ${totalsHTML()}</div>`;
   }
 
+  function autoPayHTML(o) {
+    const p = o.payment;
+    if (p.status === "paid" || o.is_paid) {
+      return `<div class="section" style="text-align:center"><div style="font-size:40px">✅</div><b>${t("paidOk")}</b><div class="hint">${t("paidHint")}</div></div>`;
+    }
+    if (p.status === "cancel") {
+      return `<div class="section" style="text-align:center"><div style="font-size:36px">⌛</div><b>${t("expired")}</b><br><br>
+        <button class="add" data-act="repay" style="max-width:240px">🔄 ${t("repay")}</button></div>`;
+    }
+    return `<div class="section card-pay"><h3>💳 ${t("payExact", { sum: money(p.amount) })}</h3>
+        <div class="card-num"><span>${esc(p.card_number)}</span><button class="small-btn" style="height:32px" data-act="copy" data-val="${esc(String(p.card_number).replace(/\s/g, ""))}">${t("copy")}</button></div>
+        <div class="sum-row" style="margin-top:8px"><b style="font-size:20px">${money(p.amount)}</b>
+          <button class="small-btn" style="height:32px" data-act="copy" data-val="${p.amount}">${t("copy")}</button></div>
+        ${p.amount !== o.total ? `<div class="err">⚠️ ${t("exactWarn")}</div>` : ""}
+        <div class="hint" style="margin-top:10px"><span class="spinner" style="display:inline-block;width:12px;height:12px;border-width:2px;vertical-align:-1px"></span>
+          <span data-countdown>${t("waiting", { time: countdown(p.expires_at) })}</span></div>
+        <div class="hint">${t("autoHint")}</div></div>`;
+  }
+
+  function countdown(iso) {
+    if (!iso) return "";
+    const s = Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 1000));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+
+  // While a TolovAPI payment is pending, tick the timer every second and ask the server every 3 seconds.
+  let payTimer = null;
+  function watchPayment() {
+    clearInterval(payTimer);
+    const o = S.lastOrder;
+    if (!o || !o.payment || o.payment.status !== "pending") return;
+    let tick = 0;
+    payTimer = setInterval(async () => {
+      if (S.view !== "done" || S.lastOrder !== o) { clearInterval(payTimer); return; }
+      const el = document.querySelector("[data-countdown]");
+      if (el) el.textContent = t("waiting", { time: countdown(o.payment.expires_at) });
+      if (++tick % 3) return;
+      try {
+        const fresh = await api("/orders/" + o.id);
+        if (fresh.payment && (fresh.payment.status !== "pending" || fresh.is_paid)) {
+          S.lastOrder = Object.assign(o, fresh);
+          clearInterval(payTimer);
+          haptic(fresh.payment.status === "paid" ? "success" : "error");
+          render();
+        }
+      } catch (_) { /* keep waiting */ }
+    }, 1000);
+  }
+
+  async function repay() {
+    const o = S.lastOrder;
+    try {
+      const fresh = await api("/orders/" + o.id + "/repay", { method: "POST" });
+      S.lastOrder = Object.assign(o, fresh); render(); watchPayment();
+    } catch (err) { toast(err.message || t("networkErr")); }
+  }
+
   function viewDone() {
     const o = S.lastOrder;
     if (!o) return "";
-    const card = o.card ? `<div class="section card-pay"><h3>💳 ${t("payCard", { sum: money(o.total) })}</h3>
+    const card = o.payment ? autoPayHTML(o) : o.card ?`<div class="section card-pay"><h3>💳 ${t("payCard", { sum: money(o.total) })}</h3>
         <div class="card-num"><span>${esc(o.card.number)}</span><button class="small-btn" style="height:32px" data-act="copy" data-val="${esc(o.card.number.replace(/\s/g, ""))}">${t("copy")}</button></div>
         <div class="card-author">${esc(o.card.holder)}</div>
         <div class="hint" style="margin-top:10px">🧾 ${t("sendReceipt")}</div></div>`
@@ -358,6 +437,90 @@
   function render() {
     $app.innerHTML = VIEWS[S.view]();
     syncChrome();
+    if (S.view === "checkout" && S.form.delivery_type === "delivery") mountMap();
+  }
+
+  // --- delivery map (Leaflet + OpenStreetMap; the pin stays in the centre, the map moves under it) ---
+
+  const TASHKENT = [41.3111, 69.2797];
+  let leafletLoading = null, map = null, geoTimer = null;
+
+  function loadLeaflet() {
+    if (window.L) return Promise.resolve();
+    if (leafletLoading) return leafletLoading;
+    leafletLoading = new Promise((resolve, reject) => {
+      const css = document.createElement("link");
+      css.rel = "stylesheet"; css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+      document.head.appendChild(css);
+      const js = document.createElement("script");
+      js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+      js.onload = resolve; js.onerror = () => { leafletLoading = null; reject(); };
+      document.head.appendChild(js);
+    });
+    return leafletLoading;
+  }
+
+  async function mountMap() {
+    try { await loadLeaflet(); } catch (_) { return; } // no map: the address text field still works
+    const el = document.getElementById("map");
+    if (!el || el._leaflet_id) return;
+    if (map) { map.remove(); map = null; }
+    const has = S.form.lat != null;
+    map = L.map(el, { zoomControl: false, attributionControl: true }).setView(has ? [S.form.lat, S.form.lon] : TASHKENT, has ? 17 : 12);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+    map.on("dragstart", () => { map._userMoved = true; });
+    map.on("dragend zoomend", pickCenter); // only after the user has moved the map, so the default view is no "address"
+    if (has && !S.geoLabel) reverseGeocode(S.form.lat, S.form.lon);
+  }
+
+  function pickCenter() {
+    if (!map || !map._userMoved) return;
+    const c = map.getCenter();
+    setPoint(c.lat, c.lng, false);
+  }
+
+  function setPoint(lat, lon, moveMap) {
+    S.form.lat = +lat.toFixed(6); S.form.lon = +lon.toFixed(6);
+    if (S.errors.address) { delete S.errors.address; const err = document.querySelector("textarea[data-f=address] + .err"); if (err) err.remove(); }
+    if (moveMap && map) { map._userMoved = true; map.setView([lat, lon], 17); }
+    saveForm(); haptic("light");
+    clearTimeout(geoTimer); geoTimer = setTimeout(() => reverseGeocode(S.form.lat, S.form.lon), 500);
+  }
+
+  async function reverseGeocode(lat, lon) {
+    const label = document.querySelector("[data-geo]");
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${lat}&lon=${lon}&accept-language=${S.lang === "ru" ? "ru" : "uz"}`;
+      const data = await (await fetch(url)).json();
+      const a = data.address || {};
+      const parts = [[a.road, a.house_number].filter(Boolean).join(" "), a.neighbourhood || a.suburb || a.quarter, a.city || a.town || a.village || a.county];
+      S.geoLabel = parts.filter(Boolean).join(", ") || data.display_name || "";
+    } catch (_) {
+      S.geoLabel = "";
+    }
+    if (S.form.lat === lat && label && document.body.contains(label)) label.textContent = "📍 " + (S.geoLabel || `${lat}, ${lon}`);
+  }
+
+  function locate() {
+    toast(t("locating"));
+    const fromBrowser = () => {
+      if (!navigator.geolocation) { toast(t("locErr")); return; }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => setPoint(pos.coords.latitude, pos.coords.longitude, true),
+        (err) => toast(err && err.code === 1 ? t("locDenied") : t("locErr")),
+        { enableHighAccuracy: true, timeout: 10000 });
+    };
+    const lm = tg && tg.LocationManager;
+    if (!lm || !tg.isVersionAtLeast || !tg.isVersionAtLeast("8.0")) { fromBrowser(); return; }
+    // Telegram's own location request (Bot API 8.0+): the same permission as sending a location in a chat
+    lm.init(() => {
+      if (!lm.isLocationAvailable) { fromBrowser(); return; }
+      lm.getLocation((loc) => {
+        if (loc && loc.latitude != null) { setPoint(loc.latitude, loc.longitude, true); return; }
+        if (lm.isAccessRequested && !lm.isAccessGranted) { toast(t("locDenied")); try { lm.openSettings(); } catch (_) { /* old client */ } }
+        else toast(t("locErr"));
+      });
+    });
   }
 
   // Update only the add/stepper blocks so search focus and scroll position stay put.
@@ -375,7 +538,7 @@
     if (f.full_name.trim().length < 2) e.full_name = t("errName");
     const digits = f.phone.replace(/[\s()\-]/g, "");
     if (!/^\+?\d{9,15}$/.test(digits)) e.phone = t("errPhone");
-    if (f.delivery_type === "delivery" && f.address.trim().length < 5) e.address = t("errAddress");
+    if (f.delivery_type === "delivery" && f.lat == null && f.address.trim().length < 5) e.address = t("errAddress");
     S.errors = e;
     return !Object.keys(e).length;
   }
@@ -386,12 +549,18 @@
     if (!inTelegram && S.me === false) { toast(t("openInTg")); return; }
     S.sending = true; syncChrome();
     const payload = Object.assign({}, S.form, { items: cartLines().map((l) => ({ book_id: l.book.id, quantity: l.qty })) });
+    delete payload.lat; delete payload.lon;
+    if (S.form.delivery_type === "delivery" && S.form.lat != null) {
+      payload.latitude = S.form.lat; payload.longitude = S.form.lon;
+      // the street name from the map helps the courier when no details were typed
+      if (!payload.address.trim() && S.geoLabel) payload.address = S.geoLabel;
+    }
     try {
       const order = await api("/orders", { method: "POST", body: JSON.stringify(payload) });
       S.lastOrder = order; S.cart = {}; save(); saveForm(); S.form.note = "";
       if (S.me && S.me.orders) S.me.orders.unshift(order);
       haptic("success");
-      S.stack = []; S.view = "done"; S.sending = false; render(); window.scrollTo(0, 0);
+      S.stack = []; S.view = "done"; S.sending = false; render(); window.scrollTo(0, 0); watchPayment();
       loadCatalog(); // refresh stock numbers
     } catch (err) {
       S.sending = false; syncChrome(); haptic("error");
@@ -414,6 +583,8 @@
       case "orders": go("orders"); loadMe(); break;
       case "home": home(); break;
       case "back": back(); break;
+      case "repay": repay(); break;
+      case "locate": locate(); break;
       case "cat": S.cat = id; haptic("light"); render(); break;
       case "clearq": S.q = ""; render(); break;
       case "seg": S.form[el.dataset.name] = el.dataset.val; haptic("light"); render(); break;
@@ -464,6 +635,7 @@
       if (!S.form.full_name) S.form.full_name = S.me.full_name || "";
       if (!S.form.phone) S.form.phone = S.me.phone || "";
       if (!S.form.address) S.form.address = S.me.address || "";
+      if (S.form.lat == null && S.me.location) { S.form.lat = S.me.location[0]; S.form.lon = S.me.location[1]; }
       if (S.view === "orders" || (langChanged && S.shop && S.view !== "checkout")) render();
     } catch (_) {
       S.me = false;

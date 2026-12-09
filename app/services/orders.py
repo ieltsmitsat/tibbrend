@@ -18,6 +18,23 @@ class OrderError(Exception):
 PHONE_RE = re.compile(r"^\+?\d{9,15}$")
 
 
+LOCATION_RE = re.compile(r"maps\.google\.com/\?q=(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)")
+LOCATION_LINE_RE = re.compile(r"\s*📍?\s*https://maps\.google\.com/\?q=\S+\s*")
+
+
+def location_link(latitude: float, longitude: float) -> str:
+    return f"📍 https://maps.google.com/?q={latitude:.6f},{longitude:.6f}"
+
+
+def find_location(address: str) -> tuple[float, float] | None:
+    """Coordinates stored in an order address as a map link (bot location or Mini App map)."""
+    m = LOCATION_RE.search(address or "")
+    if not m:
+        return None
+    lat, lon = float(m.group(1)), float(m.group(2))
+    return (lat, lon) if -90 <= lat <= 90 and -180 <= lon <= 180 else None
+
+
 def normalize_phone(raw: str) -> str | None:
     """'90 123 45 67' -> '+998901234567'; None if it does not look like a phone number."""
     digits = re.sub(r"[\s()\-]", "", raw)
@@ -143,13 +160,14 @@ async def get_order(session: AsyncSession, order_id: int) -> Order | None:
 
 
 async def list_orders(
-    session: AsyncSession, status: str | None = None, customer_id: int | None = None, limit: int = 200
+    session: AsyncSession, status: str | None = None, customer_id: int | None = None, limit: int = 200, offset: int = 0
 ) -> list[Order]:
     stmt = (
         select(Order)
         .options(selectinload(Order.items), selectinload(Order.customer))
         .order_by(Order.id.desc())
         .limit(limit)
+        .offset(offset)
     )
     if status:
         stmt = stmt.where(Order.status == status)

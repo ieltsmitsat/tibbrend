@@ -126,6 +126,24 @@ class CartItem(Base):
     book: Mapped[Book] = relationship()
 
 
+class Payment(Base):
+    """A card payment tracked by TolovAPI (tolovapi.uz): the customer sends exactly `amount` to `card_number`."""
+
+    __tablename__ = "payments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), index=True)
+    provider: Mapped[str] = mapped_column(String(20), default="tolovapi")
+    payment_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    amount: Mapped[int] = mapped_column(Integer)  # may differ from order.total by a few so'm (amount_busy)
+    card_number: Mapped[str] = mapped_column(String(64), default="")
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)  # pending | paid | cancel
+    is_test: Mapped[bool] = mapped_column(Boolean, default=False)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
 class ChatMessage(Base):
     """Every inbound/outbound message, for AI memory and the admin inbox."""
 

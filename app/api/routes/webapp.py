@@ -10,7 +10,7 @@ from app.bot.webapp import after_webapp_order
 from app.core.webapp_auth import WebAppUser, require_webapp_user
 from app.db.models import Book, Order
 from app.db.session import get_session
-from app.services import catalog, customers, notify, orders, shop_settings
+from app.services import catalog, customers, notify, orders, payments, shop_settings
 
 router = APIRouter(prefix="/api/webapp", tags=["webapp"])
 
@@ -84,7 +84,8 @@ async def get_me(
     return {
         "full_name": customer.full_name or user.full_name,
         "phone": customer.phone or "",
-        "address": customer.address or "",
+        "address": orders.LOCATION_LINE_RE.sub("", customer.address or "").strip(),
+        "location": orders.find_location(customer.address or ""),
         "language": customer.language or "uz",
         "orders": [order_out(o) for o in recent],
     }
@@ -103,6 +104,9 @@ class OrderIn(BaseModel):
     address: str = Field(default="", max_length=500)
     payment_method: Literal["card", "cash"]
     note: str = Field(default="", max_length=500)
+    # point picked on the map / "my location" (optional, both or neither)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
 
 def _bad(detail: str) -> HTTPException:
@@ -119,8 +123,13 @@ async def create_order(
     if phone is None:
         raise _bad("Telefon raqam noto'g'ri")
     address = payload.address.strip()
-    if payload.delivery_type == "delivery" and len(address) < 5:
-        raise _bad("Manzilni to'liq yozing")
+    has_point = payload.latitude is not None and payload.longitude is not None
+    if payload.delivery_type == "delivery" and len(address) < 5 and not has_point:
+        raise _bad("Manzilni yozing yoki xaritada belgilang")
+    if payload.delivery_type == "delivery" and has_point:
+        # same format as a Telegram location in the bot checkout; notify.py turns it into a map pin for admins
+        link = orders.location_link(payload.latitude, payload.longitude)  # type: ignore[arg-type]
+        address = f"{address}\n{link}" if address else link
     cfg = await shop_settings.get_all(session)
     if payload.payment_method == "cash" and cfg["cash_on_delivery"] != "1":
         raise _bad("Naqd to'lov o'chirilgan")
@@ -148,8 +157,47 @@ async def create_order(
         raise HTTPException(status.HTTP_409_CONFLICT, f"«{title}» yetarli emas" if title else "Buyurtma yaratilmadi") from exc
 
     await notify.notify_new_order(order)
-    await after_webapp_order(user.id, order, customer.language or "uz", cfg["card_number"], cfg["card_holder"])
+    payment = await payments.start_payment(session, order) if order.payment_method == "card" else None
+    await after_webapp_order(user.id, order, customer.language or "uz", cfg["card_number"], cfg["card_holder"], payment)
     result = order_out(order)
-    if order.payment_method == "card":
+    result["payment"] = payments.payment_out(payment)
+    if order.payment_method == "card" and payment is None:  # manual flow: show the shop card, receipt goes to the bot
         result["card"] = {"number": cfg["card_number"], "holder": cfg["card_holder"]}
+    return result
+
+
+@router.get("/orders/{order_id}")
+async def get_order_status(
+    order_id: int,
+    user: WebAppUser = Depends(require_webapp_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """Polled by the success screen to show 'paid' as soon as TolovAPI confirms the transfer."""
+    customer = await customers.get_or_create_telegram(session, user.id, user.full_name, user.username)
+    order = await orders.get_order(session, order_id)
+    if order is None or order.customer_id != customer.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Buyurtma topilmadi")
+    result = order_out(order)
+    result["payment"] = payments.payment_out(await payments.latest_payment(session, order.id))
+    return result
+
+
+@router.post("/orders/{order_id}/repay")
+async def repay_order(
+    order_id: int,
+    user: WebAppUser = Depends(require_webapp_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    """A fresh 5-minute TolovAPI reservation after the previous one expired."""
+    customer = await customers.get_or_create_telegram(session, user.id, user.full_name, user.username)
+    order = await orders.get_order(session, order_id)
+    if order is None or order.customer_id != customer.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Buyurtma topilmadi")
+    if order.is_paid:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Buyurtma allaqachon to'langan")
+    payment = await payments.start_payment(session, order)
+    if payment is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "To'lovni yaratib bo'lmadi, keyinroq urinib ko'ring")
+    result = order_out(order)
+    result["payment"] = payments.payment_out(payment)
     return result

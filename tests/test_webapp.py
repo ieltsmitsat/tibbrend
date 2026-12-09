@@ -95,6 +95,68 @@ def test_order_flow_uses_server_prices_and_reserves_stock(client, signed, monkey
     assert me["phone"] == "+998901234567" and me["orders"][0]["id"] == order["id"]
 
 
+def test_order_status_only_for_owner(client, signed, monkeypatch):
+    async def fake_after(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr("app.api.routes.webapp.after_webapp_order", fake_after)
+    book = _book(client)
+    body = {"items": [{"book_id": book["id"], "quantity": 1}], "full_name": "Ali", "phone": "+998901234567",
+            "delivery_type": "pickup", "payment_method": "card"}
+    order = client.post("/api/webapp/orders", json=body, headers=signed).json()
+    assert order["payment"] is None and order["card"]  # TolovAPI not configured: manual card flow
+    mine = client.get(f"/api/webapp/orders/{order['id']}", headers=signed)
+    assert mine.status_code == 200 and mine.json()["id"] == order["id"]
+    stranger = {"X-Telegram-Init-Data": make_init_data(user_id=888)}
+    assert client.get(f"/api/webapp/orders/{order['id']}", headers=stranger).status_code == 404
+    assert client.post(f"/api/webapp/orders/{order['id']}/repay", headers=stranger).status_code == 404
+
+
+def test_order_with_map_point(client, signed, monkeypatch):
+    async def fake_after(*args, **kwargs):
+        return None
+
+    pins = []
+
+    async def fake_location(chat_id, latitude, longitude):
+        pins.append((chat_id, latitude, longitude))
+
+    monkeypatch.setattr("app.api.routes.webapp.after_webapp_order", fake_after)
+    monkeypatch.setattr(settings, "ADMIN_GROUP_ID", -100123)
+    monkeypatch.setattr("app.services.notify.bot.send_location", fake_location)
+    monkeypatch.setattr("app.services.notify.bot.send_message", lambda *a, **k: _noop())
+    book = _book(client)
+    body = {"items": [{"book_id": book["id"], "quantity": 1}], "full_name": "Ali", "phone": "+998901234567",
+            "delivery_type": "delivery", "address": "", "payment_method": "cash",
+            "latitude": 41.2995, "longitude": 69.2401}
+    r = client.post("/api/webapp/orders", json=body, headers=signed)
+    assert r.status_code == 201, r.text
+    assert "maps.google.com/?q=41.299500,69.240100" in r.json()["address"]
+    assert pins == [(-100123, 41.2995, 69.2401)]
+    me = client.get("/api/webapp/me", headers=signed).json()
+    assert me["location"] == [41.2995, 69.2401] and me["address"] == ""
+
+    body.update(address="12-uy, 45-xonadon")
+    order = client.post("/api/webapp/orders", json=body, headers=signed).json()
+    assert order["address"].startswith("12-uy, 45-xonadon\n📍")
+    assert client.get("/api/webapp/me", headers=signed).json()["address"] == "12-uy, 45-xonadon"
+
+    bad = {**body, "latitude": 200}
+    assert client.post("/api/webapp/orders", json=bad, headers=signed).status_code == 422
+
+
+async def _noop():
+    return None
+
+
+def test_find_location():
+    from app.services.orders import find_location, location_link
+
+    assert find_location("uy\n" + location_link(41.3, 69.28)) == (41.3, 69.28)
+    assert find_location("📍 https://maps.google.com/?q=-33.8,151.2") == (-33.8, 151.2)
+    assert find_location("Chilonzor 5") is None
+
+
 def test_order_validation(client, signed):
     book = _book(client)
     base = {"items": [{"book_id": book["id"], "quantity": 1}], "full_name": "Ali", "phone": "+998901234567",

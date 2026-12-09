@@ -8,6 +8,7 @@ import uvicorn
 from app.api.main import app
 from app.bot.instance import bot, dp
 from app.bot.setup import setup_dispatcher
+from app.bot.webapp import setup_menu_button
 from app.core.config import settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -19,6 +20,7 @@ async def run_bot() -> None:
         logger.warning("BOT_TOKEN is empty: Telegram bot is disabled, web panel and Instagram still run.")
         return
     setup_dispatcher(dp)
+    await setup_menu_button()
     while True:
         try:
             await bot.delete_webhook(drop_pending_updates=False)

@@ -1,0 +1,155 @@
+"""Telegram Mini App API: catalog (public), profile and orders (signed Telegram initData)."""
+
+from typing import Any, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.bot.webapp import after_webapp_order
+from app.core.webapp_auth import WebAppUser, require_webapp_user
+from app.db.models import Book, Order
+from app.db.session import get_session
+from app.services import catalog, customers, notify, orders, shop_settings
+
+router = APIRouter(prefix="/api/webapp", tags=["webapp"])
+
+
+def book_out(book: Book) -> dict[str, Any]:
+    return {
+        "id": book.id,
+        "title": book.title,
+        "author": book.author,
+        "description": book.description,
+        "price": book.price,
+        "stock": book.stock,
+        "in_stock": book.in_stock,
+        "language": book.language,
+        "pages": book.pages,
+        "cover_type": book.cover_type,
+        "image_url": book.image_url,
+        "keywords": book.keywords,
+        "category_id": book.category_id,
+    }
+
+
+def order_out(order: Order) -> dict[str, Any]:
+    return {
+        "id": order.id,
+        "status": order.status,
+        "status_label": orders.status_label(order.status, "uz"),
+        "status_label_ru": orders.status_label(order.status, "ru"),
+        "created_at": order.created_at.isoformat(),
+        "delivery_type": order.delivery_type,
+        "address": order.address,
+        "payment_method": order.payment_method,
+        "is_paid": order.is_paid,
+        "items_total": order.items_total,
+        "delivery_price": order.delivery_price,
+        "total": order.total,
+        "items": [{"book_id": i.book_id, "title": i.title, "price": i.price, "quantity": i.quantity} for i in order.items],
+    }
+
+
+@router.get("/catalog")
+async def get_catalog(session: AsyncSession = Depends(get_session)) -> dict[str, Any]:
+    """Everything the shop screen needs in one request: settings, categories and all active books."""
+    cfg = await shop_settings.get_all(session)
+    cats = await catalog.list_categories(session)
+    books = await catalog.list_books(session)
+    return {
+        "shop": {
+            "name": cfg["shop_name"],
+            "about": cfg["about"],
+            "delivery_price": shop_settings.as_int(cfg, "delivery_price"),
+            "free_delivery_from": shop_settings.as_int(cfg, "free_delivery_from"),
+            "delivery_info": cfg["delivery_info"],
+            "pickup_address": cfg["pickup_address"],
+            "working_hours": cfg["working_hours"],
+            "contact_phone": cfg["contact_phone"],
+            "contact_telegram": cfg["contact_telegram"],
+            "cash_allowed": cfg["cash_on_delivery"] == "1",
+        },
+        "categories": [{"id": c.id, "name_uz": c.name_uz, "name_ru": c.name_ru or c.name_uz} for c in cats],
+        "books": [book_out(b) for b in books],
+    }
+
+
+@router.get("/me")
+async def get_me(
+    user: WebAppUser = Depends(require_webapp_user), session: AsyncSession = Depends(get_session)
+) -> dict[str, Any]:
+    customer = await customers.get_or_create_telegram(session, user.id, user.full_name, user.username)
+    recent = await orders.list_orders(session, customer_id=customer.id, limit=20)
+    return {
+        "full_name": customer.full_name or user.full_name,
+        "phone": customer.phone or "",
+        "address": customer.address or "",
+        "language": customer.language or "uz",
+        "orders": [order_out(o) for o in recent],
+    }
+
+
+class OrderLineIn(BaseModel):
+    book_id: int
+    quantity: int = Field(ge=1, le=50)
+
+
+class OrderIn(BaseModel):
+    items: list[OrderLineIn] = Field(min_length=1, max_length=50)
+    full_name: str = Field(min_length=2, max_length=100)
+    phone: str = Field(max_length=32)
+    delivery_type: Literal["delivery", "pickup"]
+    address: str = Field(default="", max_length=500)
+    payment_method: Literal["card", "cash"]
+    note: str = Field(default="", max_length=500)
+
+
+def _bad(detail: str) -> HTTPException:
+    return HTTPException(422, detail)
+
+
+@router.post("/orders", status_code=status.HTTP_201_CREATED)
+async def create_order(
+    payload: OrderIn,
+    user: WebAppUser = Depends(require_webapp_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    phone = orders.normalize_phone(payload.phone)
+    if phone is None:
+        raise _bad("Telefon raqam noto'g'ri")
+    address = payload.address.strip()
+    if payload.delivery_type == "delivery" and len(address) < 5:
+        raise _bad("Manzilni to'liq yozing")
+    cfg = await shop_settings.get_all(session)
+    if payload.payment_method == "cash" and cfg["cash_on_delivery"] != "1":
+        raise _bad("Naqd to'lov o'chirilgan")
+
+    quantities: dict[int, int] = {}
+    for line in payload.items:  # merge duplicate lines; prices always come from the database
+        quantities[line.book_id] = quantities.get(line.book_id, 0) + line.quantity
+    books = await catalog.get_books(session, list(quantities))
+    if len(books) != len(quantities):
+        raise _bad("Ba'zi kitoblar sotuvda yo'q, savatni yangilang")
+
+    customer = await customers.get_or_create_telegram(session, user.id, user.full_name, user.username)
+    draft = orders.OrderDraft(
+        full_name=payload.full_name.strip(),
+        phone=phone,
+        delivery_type=payload.delivery_type,
+        address=address if payload.delivery_type == "delivery" else "",
+        payment_method=payload.payment_method,
+        note=payload.note.strip(),
+    )
+    try:
+        order = await orders.create_order(session, customer, [(b, quantities[b.id]) for b in books], draft, "telegram")
+    except orders.OrderError as exc:
+        title = str(exc).split(":", 1)[1] if ":" in str(exc) else ""
+        raise HTTPException(status.HTTP_409_CONFLICT, f"«{title}» yetarli emas" if title else "Buyurtma yaratilmadi") from exc
+
+    await notify.notify_new_order(order)
+    await after_webapp_order(user.id, order, customer.language or "uz", cfg["card_number"], cfg["card_holder"])
+    result = order_out(order)
+    if order.payment_method == "card":
+        result["card"] = {"number": cfg["card_number"], "holder": cfg["card_holder"]}
+    return result

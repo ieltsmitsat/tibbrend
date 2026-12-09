@@ -6,9 +6,11 @@ from aiogram.types import (
     KeyboardButton,
     ReplyKeyboardMarkup,
     ReplyKeyboardRemove,
+    WebAppInfo,
 )
 
 from app.bot.texts import t
+from app.core.config import settings
 from app.db.models import Book, CartItem, Category
 from app.services.catalog import money
 
@@ -27,13 +29,27 @@ def lang_kb() -> InlineKeyboardMarkup:
 
 
 def main_menu(lang: str) -> ReplyKeyboardMarkup:
-    return ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text=t("btn_catalog", lang)), KeyboardButton(text=t("btn_search", lang))],
-            [KeyboardButton(text=t("btn_cart", lang)), KeyboardButton(text=t("btn_orders", lang))],
-            [KeyboardButton(text=t("btn_contact", lang)), KeyboardButton(text=t("btn_lang", lang))],
-        ],
-        resize_keyboard=True,
+    rows = [
+        [KeyboardButton(text=t("btn_catalog", lang)), KeyboardButton(text=t("btn_search", lang))],
+        [KeyboardButton(text=t("btn_cart", lang)), KeyboardButton(text=t("btn_orders", lang))],
+        [KeyboardButton(text=t("btn_contact", lang)), KeyboardButton(text=t("btn_lang", lang))],
+    ]
+    if settings.WEBAPP_URL:
+        rows.insert(0, [KeyboardButton(text=t("btn_shop", lang), web_app=WebAppInfo(url=webapp_url(lang)))])
+    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
+
+
+def webapp_url(lang: str) -> str:
+    sep = "&" if "?" in settings.WEBAPP_URL else "?"
+    return f"{settings.WEBAPP_URL}{sep}lang={lang}"
+
+
+def open_shop_kb(lang: str) -> InlineKeyboardMarkup | None:
+    """Inline 'open shop' button under the welcome message."""
+    if not settings.WEBAPP_URL:
+        return None
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text=t("btn_shop", lang), web_app=WebAppInfo(url=webapp_url(lang)))]]
     )
 
 

@@ -79,6 +79,9 @@ async def set_lang(call: CallbackQuery, session: AsyncSession, customer: Custome
     await session.commit()
     cfg = await shop_settings.get_all(session)
     await call.message.answer(t("welcome", customer.language, shop=cfg["shop_name"]), reply_markup=kb.main_menu(customer.language))  # type: ignore[union-attr]
+    shop_kb = kb.open_shop_kb(customer.language)
+    if shop_kb is not None:
+        await call.message.answer("👇", reply_markup=shop_kb)  # type: ignore[union-attr]
     await call.answer()
 
 

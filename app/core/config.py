@@ -18,6 +18,15 @@ class Settings(BaseSettings):
     BOT_TOKEN: str = Field(default="")
     ADMIN_GROUP_ID: int | None = None  # group/chat where new orders and receipts are posted
     ADMIN_TELEGRAM_IDS: str = ""  # comma separated; these users can run admin commands in the bot
+    # Public HTTPS address of the Mini App, e.g. https://shop.example.com/app/ (empty = Mini App button hidden)
+    WEBAPP_URL: str = ""
+    WEBAPP_INIT_DATA_TTL: int = 86400  # seconds a Telegram initData signature stays valid
+
+    @field_validator("ADMIN_GROUP_ID", mode="before")
+    @classmethod
+    def _empty_group_is_none(cls, v: Any) -> Any:
+        # .env.example ships "ADMIN_GROUP_ID=" empty; treat that as "not configured" instead of crashing
+        return None if isinstance(v, str) and not v.strip() else v
 
     # Admin web panel
     ADMIN_USERNAME: str = "admin"

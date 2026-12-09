@@ -1,7 +1,5 @@
 """Checkout flow: name → phone → delivery → address → payment → confirm → (receipt)."""
 
-import re
-
 from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -13,12 +11,11 @@ from app.bot.texts import t
 from app.db.models import Book, Customer
 from app.services import catalog, notify, orders, shop_settings
 from app.services.catalog import money
+from app.services.orders import normalize_phone
 
 router = Router(name="checkout")
 router.message.filter(F.chat.type == "private")
 router.callback_query.filter(F.message.chat.type == "private")
-
-PHONE_RE = re.compile(r"^\+?\d{9,15}$")
 
 
 class Checkout(StatesGroup):
@@ -29,17 +26,6 @@ class Checkout(StatesGroup):
     payment = State()
     confirm = State()
     receipt = State()
-
-
-def normalize_phone(raw: str) -> str | None:
-    digits = re.sub(r"[\s()\-]", "", raw)
-    if not PHONE_RE.match(digits):
-        return None
-    if len(digits) == 9 and not digits.startswith("+"):
-        digits = "+998" + digits
-    elif not digits.startswith("+"):
-        digits = "+" + digits
-    return digits
 
 
 async def _lines(session: AsyncSession, customer: Customer, data: dict[str, object]) -> list[tuple[Book, int]]:

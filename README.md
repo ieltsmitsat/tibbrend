@@ -24,6 +24,15 @@ Telegram bot va Instagram Direct uchun kitob sotadigan AI menejer, admin panel b
 - Yangi buyurtma va "operator kerak" xabarlari Telegram admin guruhga tushadi. Guruhda holatni o'zgartirish tugmalari bor (tasdiqlash, yo'lda, yetkazildi, bekor). Holat o'zgarsa, mijozga xabar boradi.
 - Buyurtma bekor qilinsa, kitob qoldig'i qaytariladi.
 
+**Mini ilova** (`/app`, Telegram ichida ochiladi)
+- Katalog: muqovali kitob kartalari, bo'limlar, tezkor qidiruv, kartaning o'zida "Savatga" va −/+ tugmalari.
+- Kitob sahifasi, savat (bepul yetkazib berishgacha qancha qolganini ko'rsatadi), rasmiylashtirish formasi.
+- Ism, telefon va manzil oldingi buyurtmadan avtomatik to'ldiriladi; telefonni Telegramdan bir tugma bilan olish mumkin.
+- Karta bilan to'lansa, karta raqami ko'rsatiladi va bot chatda chekni kutadi (chek admin guruhga tushadi).
+- "Buyurtmalarim" bo'limi, Telegram mavzusi (yorug'/qorong'i) ranglari, o'zbek/rus tili.
+- Narx va qoldiq har doim serverda tekshiriladi; so'rovlar Telegram `initData` imzosi bilan himoyalangan.
+- Yoqish: `.env` da `WEBAPP_URL=https://<domen>/app/`. Bot menyu tugmasi va "🛍 Do'konni ochish" tugmasi o'zi paydo bo'ladi.
+
 **Admin panel** (`/admin`)
 - Bosh sahifada statistika va kam qolgan kitoblar.
 - Buyurtmalar: holatini o'zgartirish.

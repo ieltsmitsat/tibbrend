@@ -1,5 +1,6 @@
 """Cart and order logic shared by Telegram, Instagram and the admin panel."""
 
+import re
 from dataclasses import dataclass
 
 from sqlalchemy import delete, select
@@ -12,6 +13,21 @@ from app.services import shop_settings
 
 class OrderError(Exception):
     """Raised when an order cannot be created (e.g. a book is out of stock)."""
+
+
+PHONE_RE = re.compile(r"^\+?\d{9,15}$")
+
+
+def normalize_phone(raw: str) -> str | None:
+    """'90 123 45 67' -> '+998901234567'; None if it does not look like a phone number."""
+    digits = re.sub(r"[\s()\-]", "", raw)
+    if not PHONE_RE.match(digits):
+        return None
+    if len(digits) == 9 and not digits.startswith("+"):
+        digits = "+998" + digits
+    elif not digits.startswith("+"):
+        digits = "+" + digits
+    return digits
 
 
 # --- Cart -----------------------------------------------------------------------------

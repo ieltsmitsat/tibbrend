@@ -1,4 +1,4 @@
-/* Kitob do'koni — Telegram Mini App. Plain JS, no build step. */
+/* TibBrend — Telegram Mini App. Plain JS, no build step. */
 (() => {
   "use strict";
 
@@ -11,7 +11,8 @@
 
   const TEXT = {
     uz: {
-      search: "Kitob yoki muallif qidiring", all: "Hammasi", add: "Savatga", out: "Tugagan", left: "{n} ta qoldi",
+      search: "Kitob, muallif yoki fan", all: "Barcha fanlar", slogan: "Tibbiyotni biz bilan boshla",
+      ship: "Toshkentda kuryer, viloyatlarga pochta", add: "Savatga", out: "Tugagan", left: "{n} ta qoldi",
       cart: "Savat", cartBtn: "Savat · {n} ta · {sum}", empty: "Savat bo'sh", emptyHint: "Katalogdan kitob tanlang",
       toCatalog: "Katalogga qaytish", nothing: "Hech narsa topilmadi", items: "Kitoblar", delivery: "Yetkazib berish",
       free: "bepul", total: "Jami", checkout: "Rasmiylashtirish · {sum}", freeLeft: "Yana {sum} — yetkazib berish bepul",
@@ -31,7 +32,7 @@
       sendReceipt: "To'lovdan so'ng chek rasmini botga yuboring — bot sizni kutyapti.",
       cashNote: "Kuryer bilan bog'lanamiz, to'lov qabul qilganda.", close: "Botga qaytish",
       myOrders: "Buyurtmalarim", noOrders: "Hali buyurtma yo'q", back: "Orqaga", about: "Kitob haqida",
-      specs: "Ma'lumot", lang: "Til", pages: "Bet", cover: "Muqova", author: "Muallif", inStock: "Sotuvda bor",
+      specs: "Ma'lumot", lang: "Til", pages: "Bet", cover: "Muqova", subject: "Fan", inStock: "Sotuvda bor",
       pickupAt: "Olib ketish manzili", hours: "Ish vaqti", networkErr: "Internet bilan muammo, qayta urinib ko'ring",
       openInTg: "Buyurtma berish uchun do'konni Telegram botdan oching", added: "Savatga qo'shildi", paid: "to'langan",
       freeFrom: "{sum} dan ortiq buyurtmaga yetkazib berish bepul", checkoutTitle: "Rasmiylashtirish",
@@ -41,13 +42,14 @@
       exactWarn: "Summa aynan shunday bo'lishi kerak, aks holda to'lov aniqlanmaydi.",
       catalog: "Katalog", accuracy: "aniqlik ±{m} m",
       lowAcc: "Joylashuv taxminiy (±{m} m). Xaritani surib, qizil belgini aniq uyingizga qo'ying.",
-      hello: "Salom, {name}", welcome: "Xush kelibsiz", allBooks: "Barcha kitoblar", results: "Qidiruv natijalari",
-      count: "{n} ta", freeTitle: "Bepul yetkazib berish", freeSub: "{sum} dan ortiq buyurtmalarga",
+      allBooks: "Barcha kitoblar", results: "Qidiruv natijalari",
+      count: "{n} ta",
       addToCart: "Savatga qo'shish", less: "Bittaga kamaytirish", more: "Yana bitta qo'shish", retry: "Qayta urinish", pcs: "{n} ta",
       savedAddr: "Oldingi manzillar", newAddr: "Yangi manzil", mapPoint: "Xaritadagi nuqta",
     },
     ru: {
-      search: "Поиск книги или автора", all: "Все", add: "В корзину", out: "Нет в наличии", left: "Осталось {n} шт",
+      search: "Книга, автор или предмет", all: "Все предметы", slogan: "Начни медицину с нами",
+      ship: "По Ташкенту курьер, в регионы почта", add: "В корзину", out: "Нет в наличии", left: "Осталось {n} шт",
       cart: "Корзина", cartBtn: "Корзина · {n} шт · {sum}", empty: "Корзина пуста", emptyHint: "Выберите книгу в каталоге",
       toCatalog: "В каталог", nothing: "Ничего не найдено", items: "Книги", delivery: "Доставка",
       free: "бесплатно", total: "Итого", checkout: "Оформить · {sum}", freeLeft: "Ещё {sum} — доставка бесплатно",
@@ -67,7 +69,7 @@
       sendReceipt: "После оплаты отправьте фото чека боту — бот ждёт.",
       cashNote: "Курьер свяжется с вами, оплата при получении.", close: "Вернуться в бот",
       myOrders: "Мои заказы", noOrders: "Заказов пока нет", back: "Назад", about: "О книге",
-      specs: "Информация", lang: "Язык", pages: "Страниц", cover: "Обложка", author: "Автор", inStock: "В наличии",
+      specs: "Информация", lang: "Язык", pages: "Страниц", cover: "Обложка", subject: "Предмет", inStock: "В наличии",
       pickupAt: "Адрес самовывоза", hours: "Время работы", networkErr: "Проблема с интернетом, попробуйте ещё раз",
       openInTg: "Чтобы оформить заказ, откройте магазин из Telegram-бота", added: "Добавлено в корзину", paid: "оплачен",
       freeFrom: "Бесплатная доставка при заказе от {sum}", checkoutTitle: "Оформление",
@@ -77,8 +79,8 @@
       exactWarn: "Сумма должна быть точно такой, иначе платёж не определится.",
       catalog: "Каталог", accuracy: "точность ±{m} м",
       lowAcc: "Местоположение примерное (±{m} м). Сдвиньте карту, чтобы красная метка стояла точно у дома.",
-      hello: "Здравствуйте, {name}", welcome: "Добро пожаловать", allBooks: "Все книги", results: "Результаты поиска",
-      count: "{n} шт", freeTitle: "Бесплатная доставка", freeSub: "При заказе от {sum}",
+      allBooks: "Все книги", results: "Результаты поиска",
+      count: "{n} шт",
       addToCart: "Добавить в корзину", less: "Убрать один", more: "Добавить ещё один", retry: "Повторить", pcs: "{n} шт",
       savedAddr: "Прежние адреса", newAddr: "Новый адрес", mapPoint: "Точка на карте",
     },
@@ -112,7 +114,7 @@
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
-  function money(n) { return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (S.lang === "ru" ? " сум" : " so'm"); }
+  function money(n) { return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + (S.lang === "ru" ? "\u00a0сум" : "\u00a0so'm"); } // a sum never breaks across lines
   function haptic(kind) {
     if (!tg || !tg.HapticFeedback) return;
     try { kind === "success" || kind === "error" ? tg.HapticFeedback.notificationOccurred(kind) : tg.HapticFeedback.impactOccurred(kind || "light"); } catch (_) { /* old client */ }
@@ -137,12 +139,6 @@
     return body;
   }
 
-  // Price with a smaller currency, e.g. "45 000 so'm".
-  function priceHTML(n) {
-    const m = money(n), i = m.lastIndexOf(" ");
-    return `${m.slice(0, i)}<small>${m.slice(i)}</small>`;
-  }
-
   // Line icons (stroke paths, 24x24).
   const ICON = {
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -162,29 +158,46 @@
     phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
     alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
     locate: '<path d="M3 11 22 2l-9 19-2-8z"/>',
+    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+    body: '<circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M5 10l7-1 7 1M12 15l-4 6M12 15l4 6"/>',
+    heart: '<path d="M12 20C5 15 3 11.500 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1c0 3-2 6.500-9 11.500z"/><path d="M6 11h3l1.500-3 2.500 6 1.500-3H18"/>',
+    steth: '<path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v3a4.500 4.500 0 0 0 9 0v-2"/><circle cx="19" cy="12" r="2"/>',
   };
+  // Picture of a subject tile, by its Uzbek name; any other subject gets the book.
+  const SUBJECTS = [[/anatom/i, "body"], [/kardio|ekg/i, "heart"], [/terap|ichki kasal/i, "steth"]];
+  function catIcon(c) { return (SUBJECTS.find((s) => s[0].test(c.name_uz)) || [0, "book"])[1]; }
+
+  // Heartbeat line in pixels: P wave, QRS complex, T wave, repeated past the widest screen.
+  function ecg(y, amp, period, beats) {
+    const at = (x, v) => `${(x * period / 100).toFixed(1)} ${(y - v * amp).toFixed(1)}`;
+    let d = `M0 ${y}`;
+    for (let i = 0; i < beats; i++) {
+      const x = i * 100;
+      d += `L${at(x + 14, 0)}Q${at(x + 20, .24)} ${at(x + 26, 0)}L${at(x + 34, 0)}L${at(x + 37, -.12)}L${at(x + 42, 1)}L${at(x + 47, -.3)}L${at(x + 50, 0)}` +
+        `L${at(x + 60, 0)}Q${at(x + 69, .42)} ${at(x + 78, 0)}L${at(x + 100, 0)}`;
+    }
+    return `<path d="${d}"/>`;
+  }
+  const ECG_HEAD = `<svg class="ecg" aria-hidden="true">${ecg(42, 36, 127, 20)}</svg>`;
+  const ECG_BOOK = `<svg class="ecg" aria-hidden="true">${ecg(100, 90, 190, 14)}</svg>`;
+  const ECG_COVER = `<svg viewBox="0 0 100 40">${ecg(30, 26, 100, 1)}</svg>`;
   function ic(name) {
     return `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
   }
   const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22.5s7.5-6.4 7.5-12.5a7.5 7.5 0 1 0-15 0c0 6.1 7.5 12.5 7.5 12.5z" fill="#a3312c" stroke="#fff" stroke-width="1.4"/><circle cx="12" cy="10" r="2.8" fill="#fff"/></svg>';
 
-  // Books without a picture get a "printed" cover: a colour pair picked from the title, serif title, author at the foot.
-  const COVERS = [["#22313f", "#e3bd6d"], ["#7a2a2a", "#f0d3a0"], ["#1d4e5f", "#e6d3a3"], ["#43305c", "#e0c48a"],
-    ["#1f5244", "#ecd9a8"], ["#6e2a45", "#efcfa4"], ["#33363f", "#d9b36a"], ["#5b3a1e", "#f0c98d"], ["#74591d", "#fbecc4"]];
+  // Books without a picture get a drawn cover: a colour pair picked from the title, the title, a heartbeat, the author.
+  const COVERS = [["#0e2a52", "#ff6b5e"], ["#123f4a", "#f1a35c"], ["#1f5fa8", "#cfe6ff"], ["#8c1d2b", "#ffd0c4"], ["#3b2a63", "#ff9fb0"], ["#2b2b2e", "#f26a0f"]];
   function palette(b) { let h = 0; for (const ch of b.title) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COVERS[h % COVERS.length]; }
   function coverHTML(b) {
     const [c1, c2] = palette(b);
     // the longest word has to fit on one line of the cover
     const size = Math.max(6.5, Math.min(11.5, 100 / Math.max(...b.title.split(/\s+/).map((w) => w.length)))).toFixed(1);
     const img = b.image_url ? `<img src="${esc(b.image_url)}" alt="" loading="lazy" onerror="this.remove()">` : "";
-    return `<div class="cover" style="--c1:${c1};--c2:${c2}"><div class="gen" aria-hidden="true"><div class="t" style="font-size:${size}cqw">${esc(b.title)}</div><i class="rule"></i>` +
-      `<div class="a">${esc(b.author)}</div></div>${img}${badge(b)}</div>`;
+    return `<div class="cover" style="--c1:${c1};--c2:${c2}"><div class="gen" aria-hidden="true"><div class="t" style="font-size:${size}cqw">${esc(b.title)}</div>${ECG_COVER}` +
+      `<div class="a">${esc(b.author)}</div></div>${img}</div>`;
   }
-  function badge(b) {
-    if (!b.in_stock) return `<span class="badge">${t("out")}</span>`;
-    if (b.stock <= 3) return `<span class="badge low">${t("left", { n: b.stock })}</span>`;
-    return "";
-  }
+  function stockNote(b) { return !b.in_stock ? t("out") : b.stock <= 3 ? t("left", { n: b.stock }) : ""; }
 
   // --- cart -------------------------------------------------------------------------
 
@@ -214,7 +227,7 @@
     save();
   }
 
-  // v: "card" (round + in the grid), "full" (big button on the book page), "line" (cart row stepper)
+  // v: "card" (+ in the list), "full" (big button on the book page), "line" (cart row stepper)
   function actionHTML(b, v) {
     const q = qty(b.id), wide = v === "full";
     if (!b.in_stock && !q) {
@@ -307,14 +320,15 @@
     return S.books.filter((b) => {
       if (S.cat && b.category_id !== S.cat) return false;
       if (!words.length) return true;
-      const hay = norm([b.title, b.author, b.keywords, b.description].join(" "));
+      const cat = S.categories.find((c) => c.id === b.category_id);
+      const hay = norm([b.title, b.author, b.keywords, b.description, cat && cat.name_uz, cat && cat.name_ru].join(" "));
       return words.every((w) => hay.includes(w));
     }).sort((a, b) => (b.in_stock - a.in_stock));
   }
 
   function catName(c) { return S.lang === "ru" ? c.name_ru : c.name_uz; }
 
-  // Section heading + grid; re-rendered on its own while the customer types in the search field.
+  // Section heading + book list; re-rendered on its own while the customer types in the search field.
   function gridHTML() {
     const list = filteredBooks();
     const cat = S.cat && S.categories.find((c) => c.id === S.cat);
@@ -323,32 +337,27 @@
       <button class="btn ghost" data-act="showall">${t("allBooks")}</button></div>`;
     return head + `<div class="grid">` + list.map((b) => `
       <div class="card ${b.in_stock ? "" : "off"}">
-        <div class="stand" data-act="open" data-id="${b.id}">${coverHTML(b)}</div>
+        <div class="thumb" data-act="open" data-id="${b.id}">${coverHTML(b)}</div>
         <button type="button" class="card-title" data-act="open" data-id="${b.id}">${esc(b.title)}</button>
         <div class="card-author">${esc(b.author)}</div>
-        <div class="card-foot"><div class="price">${priceHTML(b.price)}</div>${actionSlot(b, "card")}</div>
+        ${stockNote(b) ? `<div class="card-stock">${stockNote(b)}</div>` : ""}
+        <div class="card-foot"><div class="price">${money(b.price)}</div>${actionSlot(b, "card")}</div>
       </div>`).join("") + `</div>`;
   }
 
-  function userName() {
-    const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-    return (u && u.first_name) || (S.me && S.me.full_name && S.me.full_name.split(" ")[0]) || "";
-  }
-
   function viewList() {
-    const cats = [{ id: 0, name: t("all") }].concat(S.categories.map((c) => ({ id: c.id, name: catName(c) })));
-    const s = S.shop, name = userName();
-    const hero = s && s.free_delivery_from ? `<div class="hero"><b>${t("freeTitle")}</b><span>${esc(t("freeSub", { sum: money(s.free_delivery_from) }))}</span>
-      <div class="art">${ic("truck")}</div></div>` : "";
+    const cats = [{ id: 0, name: t("all"), icon: "grid" }].concat(S.categories.map((c) => ({ id: c.id, name: catName(c), icon: catIcon(c) })));
+    const free = S.shop && S.shop.free_delivery_from;
     return `
       <header class="head">
-        <h1 class="brand-title">${esc(s ? s.name : "")}</h1>
-        <div class="hello">${esc(name ? t("hello", { name }) : t("welcome"))}</div>
-      </header>
-      <label class="search">${ic("search")}<input id="q" type="search" enterkeyhint="search" aria-label="${t("search")}" placeholder="${t("search")}" value="${esc(S.q)}">
+        <h1 class="logo"><span>Tib</span>Brend</h1>
+        <p class="slogan">${t("slogan")}</p>
+        ${ECG_HEAD}
+        <label class="search">${ic("search")}<input id="q" type="search" enterkeyhint="search" aria-label="${t("search")}" placeholder="${t("search")}" value="${esc(S.q)}">
         <button type="button" class="clear" data-act="clearq" ${S.q ? "" : "hidden"} aria-label="${t("allBooks")}">${ic("x")}</button></label>
-      ${hero}
-      <div class="chips-bar"><div class="chips">${cats.map((c) => `<button class="chip ${S.cat === c.id ? "active" : ""}" aria-pressed="${S.cat === c.id}" data-act="cat" data-id="${c.id}">${esc(c.name)}</button>`).join("")}</div></div>
+      </header>
+      <div class="chips">${cats.map((c) => `<button class="chip ${S.cat === c.id ? "active" : ""}" aria-pressed="${S.cat === c.id}" data-act="cat" data-id="${c.id}"><i>${ic(c.icon)}</i>${esc(c.name)}</button>`).join("")}</div>
+      ${free ? `<div class="free-line">${ic("truck")}<span>${t("freeFrom", { sum: money(free) })}</span></div>` : ""}
       <div id="grid">${gridHTML()}</div>`;
   }
 
@@ -356,25 +365,23 @@
     const b = S.byId.get(S.arg);
     if (!b) return `<div class="empty">${t("nothing")}</div>`;
     const cat = S.categories.find((c) => c.id === b.category_id);
-    const [c1] = palette(b);
-    const meta = [cat ? catName(cat) : "", b.pages ? `${b.pages} ${S.lang === "ru" ? "стр." : "bet"}` : "", b.language, b.cover_type].filter(Boolean);
     const specs = [
-      [t("author"), b.author], [t("lang"), b.language], [t("pages"), b.pages], [t("cover"), b.cover_type],
+      [t("subject"), cat && catName(cat)], [t("lang"), b.language], [t("pages"), b.pages], [t("cover"), b.cover_type],
     ].filter((r) => r[1]);
     return `<div class="page">
-      <div class="book-top" style="--c1:${c1}">${backBar("back")}${coverHTML(b)}</div>
+      <div class="book-top">${ECG_BOOK}${backBar("back")}${coverHTML(b)}</div>
       <div class="book-info">
         <h1>${esc(b.title)}</h1>
         <div class="author">${esc(b.author)}</div>
-        ${meta.length ? `<div class="meta">${meta.map((m) => `<span>${esc(m)}</span>`).join("")}</div>` : ""}
       </div>
       <div class="buy">
-        <div><div class="price">${priceHTML(b.price)}</div>
-          <div class="stock ${b.in_stock ? "ok" : "no"}">${b.in_stock ? (b.stock <= 3 ? t("left", { n: b.stock }) : ic("check") + t("inStock")) : t("out")}</div></div>
+        <div class="buy-row"><div class="price">${money(b.price)}</div>
+          <div class="stock ${!b.in_stock ? "no" : stockNote(b) ? "low" : "ok"}">${stockNote(b) || ic("check") + t("inStock")}</div></div>
         ${actionSlot(b, "full")}
+        <div class="ship">${ic("truck")}<span>${t("ship")}</span></div>
       </div>
-      ${b.description ? `<div class="section"><h2>${t("about")}</h2><div class="desc">${esc(b.description)}</div></div>` : ""}
-      ${specs.length ? `<div class="section"><h2>${t("specs")}</h2><dl class="specs">${specs.map((r) => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl></div>` : ""}
+      ${b.description ? `<div class="plain"><h2>${t("about")}</h2><div class="desc">${esc(b.description)}</div></div>` : ""}
+      ${specs.length ? `<div class="plain"><h2>${t("specs")}</h2><dl class="specs">${specs.map((r) => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl></div>` : ""}
     </div>`;
   }
 
@@ -404,7 +411,7 @@
           <div data-act="open" data-id="${l.book.id}">${coverHTML(l.book)}</div>
           <div class="info"><button type="button" class="card-title" data-act="open" data-id="${l.book.id}">${esc(l.book.title)}</button>
             <div class="card-author">${esc(l.book.author)}</div>
-            <span class="price">${priceHTML(l.book.price * l.qty)}</span></div>
+            <span class="price">${money(l.book.price * l.qty)}</span></div>
           ${actionSlot(l.book, "line")}
         </div>`).join("")}
       </div>${totalsHTML()}</div>`;
@@ -897,12 +904,6 @@
   $app.addEventListener("change", (ev) => { if (ev.target.dataset.f) saveForm(); });
   $app.addEventListener("keydown", (ev) => { if (ev.target.id === "q" && ev.key === "Enter") ev.target.blur(); });
 
-  // a soft shadow under the category bar once it sticks to the top
-  window.addEventListener("scroll", () => {
-    const bar = document.querySelector(".chips-bar");
-    if (bar) bar.classList.toggle("stuck", bar.getBoundingClientRect().top <= 0 && window.scrollY > 0);
-  }, { passive: true });
-
   $fallback.addEventListener("click", onMain);
   $tabbar.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-tab]");
@@ -944,14 +945,14 @@
     maybeAutoLocate();
   }
 
-  // Own paper / dark-library palette, light or dark as Telegram is; Telegram's bars are painted to match.
+  // Own palette, light or dark as Telegram is; Telegram's bars are painted to match, the top one always black.
   function applyTheme() {
     const dark = inTelegram ? tg.colorScheme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     if (!inTelegram) return;
     const css = getComputedStyle(document.documentElement), color = (name) => css.getPropertyValue(name).trim();
-    for (const set of ["setHeaderColor", "setBackgroundColor", "setBottomBarColor"]) {
-      try { tg[set](color("--bg")); } catch (_) { /* old client */ }
+    for (const [set, name] of [["setHeaderColor", "--head"], ["setBackgroundColor", "--bg"], ["setBottomBarColor", "--bg"]]) {
+      try { tg[set](color(name)); } catch (_) { /* old client */ }
     }
     try { tg.MainButton.setParams({ color: color("--brand"), text_color: color("--on-brand") }); } catch (_) { /* old client */ }
   }

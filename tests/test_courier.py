@@ -9,7 +9,7 @@ from test_telegram_flow import FakeSession, cb, ids, msg, tg  # noqa: F401 - tg 
 from app.bot.courier import BTN_FREE, BTN_MINE, setup_courier_dispatcher
 from app.core.config import settings
 from app.db.models import Book, Order
-from app.services import courier, customers, orders, shop_settings
+from app.services import courier, customers, orders, payments, shop_settings
 from app.services.ai.sales_agent import SalesAgent
 
 _dp: Dispatcher | None = None
@@ -109,6 +109,15 @@ async def test_couriers_are_told_and_admin_can_take_an_order_back(bot, session):
 
     bot.fake.calls.clear()
     await courier.order_status_changed(session, await make_order(session, "post"))
+    assert bot.fake.calls == []
+
+
+async def test_payment_received_offers_a_new_order_once(bot, session):
+    order = await make_order(session, status="new", pay="card")
+    await payments.mark_paid_manually(session, order.id)
+    assert {c.chat_id for c in bot.fake.calls} == {1, 2} and "To'langan" in bot.fake.texts()[0]
+    bot.fake.calls.clear()
+    await payments.mark_paid_manually(session, order.id)
     assert bot.fake.calls == []
 
 

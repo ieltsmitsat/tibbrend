@@ -131,7 +131,7 @@ function tgLink(c) {
 }
 function payCell(o) {
   const p = o.payment;
-  return `${o.payment_method === "cash" ? "💵 Naqd" : "💳 Karta"} ${o.is_paid ? '<span class="pill">to\'langan</span>' : '<span class="pill" style="background:#fde9d9;color:var(--warn)">to\'lanmagan</span>'}
+  return `${o.payment_method === "cash" ? "💵 Naqd" : "💳 Karta"} ${o.is_paid ? '<span class="pill">to\'langan</span>' : '<span class="pill" style="background:#fde9d9;color:var(--warn)">to\'lanmagan</span>'}${o.is_paid || o.status === "cancelled" ? "" : ` <button class="btn ghost" style="padding:2px 8px" onclick="markPaid(${o.id})">💰 To'lov keldi</button>`}
     ${p ? `<br><span class="muted">${PAY_ST[p.status] || esc(p.status)}${p.amount !== o.total ? " · " + money(p.amount) : ""}</span>` : ""}
     ${o.has_receipt ? "<br>" + (o.receipt ? `<a href="${esc(o.receipt)}" target=_blank>🧾 chek</a>` : '<span class="muted">🧾 chek (Telegram guruhda)</span>') : ""}`;
 }
@@ -216,6 +216,16 @@ async function setStatus(id, status, el) {
     if (O.filter && o.status !== O.filter) { O.list = O.list.filter(x => x.id !== id); O.total = Math.max(0, O.total - 1); }
   } catch (e) { /* api() already showed the error */ }
   if (el) el.blur();
+  if (tab === "orders") renderOrders();
+  if (document.getElementById("od")) orderDetail(id);
+}
+async function markPaid(id) {
+  if (!confirm(`#${id}: pul haqiqatan tushganini tekshirdingizmi? Buyurtma "to'langan" deb belgilanadi.`)) return;
+  try {
+    const o = await api(`/admin/orders/${id}/paid`, {method:"POST"});
+    O.list = O.list.map(x => x.id === id ? o : x);
+    if (O.filter && o.status !== O.filter) { O.list = O.list.filter(x => x.id !== id); O.total = Math.max(0, O.total - 1); }
+  } catch (e) { /* api() already showed the error */ }
   if (tab === "orders") renderOrders();
   if (document.getElementById("od")) orderDetail(id);
 }

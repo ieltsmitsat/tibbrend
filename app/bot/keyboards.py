@@ -154,10 +154,9 @@ def saved_addresses_kb(saved: list[Order], lang: str) -> InlineKeyboardMarkup:
 def delivery_kb(lang: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [
-                InlineKeyboardButton(text=t("btn_delivery", lang), callback_data="dl:delivery"),
-                InlineKeyboardButton(text=t("btn_pickup", lang), callback_data="dl:pickup"),
-            ]
+            [InlineKeyboardButton(text=t("btn_delivery", lang), callback_data="dl:delivery")],
+            [InlineKeyboardButton(text=t("btn_post", lang), callback_data="dl:post")],
+            [InlineKeyboardButton(text=t("btn_pickup", lang), callback_data="dl:pickup")],
         ]
     )
 

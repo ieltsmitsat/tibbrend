@@ -16,6 +16,7 @@ class Settings(BaseSettings):
 
     # Telegram
     BOT_TOKEN: str = Field(default="")
+    COURIER_BOT_TOKEN: str = ""  # separate bot for couriers; empty = disabled
     ADMIN_GROUP_ID: int | None = None  # group/chat where new orders and receipts are posted
     ADMIN_TELEGRAM_IDS: str = ""  # comma separated; these users can run admin commands in the bot
     # Public HTTPS address of the Mini App, e.g. https://shop.example.com/app/ (empty = Mini App button hidden)

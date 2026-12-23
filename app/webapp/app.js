@@ -16,7 +16,9 @@
       toCatalog: "Katalogga qaytish", nothing: "Hech narsa topilmadi", items: "Kitoblar", delivery: "Yetkazib berish",
       free: "bepul", total: "Jami", checkout: "Rasmiylashtirish · {sum}", freeLeft: "Yana {sum} — yetkazib berish bepul",
       freeOk: "Yetkazib berish bepul", name: "Ism", phone: "Telefon", sharePhone: "Telegramdan olish",
-      how: "Qabul qilish", pickup: "Olib ketish", address: "Manzil", addressPh: "Shahar, ko'cha, uy, mo'ljal",
+      how: "Qabul qilish", pickup: "Olib ketish", courier: "Kuryer", post: "Pochta", address: "Manzil",
+      courierHint: "Kuryer faqat Toshkent shahri ichida yetkazadi", postHint: "Viloyatlarga BTS yoki UzPost orqali yuboramiz, to'lov faqat karta bilan",
+      postAddress: "Pochta manzili", postPh: "Viloyat, shahar/tuman, ko'cha, uy", errPost: "Manzilni to'liq yozing", addressPh: "Shahar, ko'cha, uy, mo'ljal",
       pay: "To'lov", card: "Karta", cash: "Naqd", note: "Izoh (ixtiyoriy)", order: "Buyurtma berish · {sum}",
       sending: "Yuborilmoqda…", errName: "Ismingizni yozing", errPhone: "Telefon raqam noto'g'ri",
       errAddress: "Xaritada belgilang yoki manzilni yozing", thanks: "Rahmat!",
@@ -50,7 +52,9 @@
       toCatalog: "В каталог", nothing: "Ничего не найдено", items: "Книги", delivery: "Доставка",
       free: "бесплатно", total: "Итого", checkout: "Оформить · {sum}", freeLeft: "Ещё {sum} — доставка бесплатно",
       freeOk: "Доставка бесплатно", name: "Имя", phone: "Телефон", sharePhone: "Из Telegram",
-      how: "Получение", pickup: "Самовывоз", address: "Адрес", addressPh: "Город, улица, дом, ориентир",
+      how: "Получение", pickup: "Самовывоз", courier: "Курьер", post: "Почта", address: "Адрес",
+      courierHint: "Курьер доставляет только по городу Ташкенту", postHint: "В регионы отправляем через BTS или UzPost, оплата только картой",
+      postAddress: "Адрес для почты", postPh: "Область, город/район, улица, дом", errPost: "Напишите полный адрес", addressPh: "Город, улица, дом, ориентир",
       pay: "Оплата", card: "Карта", cash: "Наличные", note: "Комментарий (необязательно)", order: "Заказать · {sum}",
       sending: "Отправляем…", errName: "Укажите имя", errPhone: "Неверный номер телефона",
       errAddress: "Отметьте на карте или напишите адрес", thanks: "Спасибо!",
@@ -85,7 +89,7 @@
     shop: null, categories: [], books: [], byId: new Map(),
     cat: 0, q: "",
     cart: readJSON(CART_KEY, {}), // { bookId: qty }
-    form: Object.assign({ full_name: "", phone: "", delivery_type: "delivery", address: "", payment_method: "card", note: "" }, readJSON(FORM_KEY, {})),
+    form: Object.assign({ full_name: "", phone: "", delivery_type: "delivery", address: "", post_address: "", payment_method: "card", note: "" }, readJSON(FORM_KEY, {})),
     errors: {}, me: null, stack: [], view: "list", arg: null, sending: false, lastOrder: null,
   };
 
@@ -198,7 +202,7 @@
   function cartCount() { return cartLines().reduce((s, l) => s + l.qty, 0); }
   function cartSum() { return cartLines().reduce((s, l) => s + l.qty * l.book.price, 0); }
   function deliveryPrice(sum) {
-    if (S.form.delivery_type !== "delivery" || !S.shop) return 0;
+    if (S.form.delivery_type === "pickup" || !S.shop) return 0;
     if (S.shop.free_delivery_from && sum >= S.shop.free_delivery_from) return 0;
     return S.shop.delivery_price;
   }
@@ -377,14 +381,14 @@
   function totalsHTML() {
     const sum = cartSum(), dp = deliveryPrice(sum), s = S.shop || {};
     let free = "";
-    if (S.form.delivery_type === "delivery" && s.free_delivery_from) {
+    if (S.form.delivery_type !== "pickup" && s.free_delivery_from) {
       const pct = Math.min(100, Math.round((sum / s.free_delivery_from) * 100));
       free = `<div class="free-note">${ic("truck")}${sum >= s.free_delivery_from ? t("freeOk") : t("freeLeft", { sum: money(s.free_delivery_from - sum) })}</div>
         <div class="progress"><div style="width:${pct}%"></div></div>`;
     }
     return `<div class="section">
       <div class="sum-row"><span>${t("items")} (${cartCount()})</span><span>${money(sum)}</span></div>
-      ${S.form.delivery_type === "delivery" ? `<div class="sum-row"><span>${t("delivery")}</span><span>${dp ? money(dp) : t("free")}</span></div>` : ""}
+      ${S.form.delivery_type !== "pickup" ? `<div class="sum-row"><span>${t("delivery")}</span><span>${dp ? money(dp) : t("free")}</span></div>` : ""}
       <div class="sum-row total"><span>${t("total")}</span><span>${money(sum + dp)}</span></div>
       ${free ? `<div style="margin-top:10px">${free}</div>` : ""}
     </div>`;
@@ -413,7 +417,7 @@
       `<button type="button" class="${f[name] === o[0] ? "on" : ""}" aria-pressed="${f[name] === o[0]}" data-act="seg" data-name="${name}" data-val="${o[0]}">${o[1]}</button>`).join("")}</div>`;
     const err = (key) => e[key] ? `<div class="err" id="err-${key}">${e[key]}</div>` : "";
     const attrs = (key) => `id="f-${key}" data-f="${key}"${e[key] ? ` aria-invalid="true" aria-describedby="err-${key}"` : ""}`;
-    const payOpts = [["card", t("card")]].concat(s.cash_allowed ? [["cash", t("cash")]] : []);
+    const payOpts = [["card", t("card")]].concat(s.cash_allowed && f.delivery_type !== "post" ? [["cash", t("cash")]] : []);
     return `<div class="page">${backBar()}<h1 class="title">${t("checkoutTitle")}</h1>
       <div class="section">
         <div class="field"><label for="f-full_name">${t("name")}</label><input ${attrs("full_name")} autocomplete="name" value="${esc(f.full_name)}">${err("full_name")}</div>
@@ -421,8 +425,9 @@
           ${canRequestPhone ? `<button type="button" class="small-btn" data-act="reqphone">${ic("phone")}${t("sharePhone")}</button>` : ""}</div>${err("phone")}</div>
       </div>
       <div class="section">
-        <div class="field"><div class="lab">${t("how")}</div>${seg("delivery_type", [["delivery", t("delivery")], ["pickup", t("pickup")]])}
-          ${f.delivery_type === "delivery" && s.delivery_info ? `<div class="hint">${esc(s.delivery_info)}</div>` : ""}</div>
+        <div class="field"><div class="lab">${t("how")}</div>${seg("delivery_type", [["delivery", t("courier")], ["post", t("post")], ["pickup", t("pickup")]])}
+          ${f.delivery_type !== "pickup" ? `<div class="hint">${t(f.delivery_type === "post" ? "postHint" : "courierHint")}</div>` : ""}
+          ${f.delivery_type !== "pickup" && s.delivery_info ? `<div class="hint">${esc(s.delivery_info)}</div>` : ""}</div>
         ${f.delivery_type === "delivery"
           ? `${savedHTML()}<div class="field"><div class="lab">${t("onMap")}</div>
               <div class="map-wrap"><div id="map"></div><div class="map-pin">${PIN}</div>
@@ -430,6 +435,8 @@
                 <button type="button" class="map-me ${locating ? "busy" : ""}" data-act="locate" title="${t("myLocation")}" aria-label="${t("myLocation")}">${ic("locate")}</button></div>
               <div class="hint" data-geo>${esc(S.geoLabel || (f.lat != null ? "" : t("mapHint")))}</div></div>
             <div class="field"><label for="f-address">${t("details")}</label><textarea ${attrs("address")} placeholder="${t("detailsPh")}">${esc(f.address)}</textarea>${err("address")}</div>`
+          : f.delivery_type === "post"
+          ? `<div class="field"><label for="f-post_address">${t("postAddress")}</label><textarea ${attrs("post_address")} placeholder="${t("postPh")}">${esc(f.post_address)}</textarea>${err("post_address")}</div>`
           : `<div class="hint with-i">${ic("pin")}<span>${t("pickupAt")}: ${esc(s.pickup_address)}</span></div><div class="hint with-i">${ic("clock")}<span>${t("hours")}: ${esc(s.working_hours)}</span></div>`}
       </div>
       <div class="section">
@@ -792,6 +799,7 @@
     const digits = f.phone.replace(/[\s()\-]/g, "");
     if (!/^\+?\d{9,15}$/.test(digits)) e.phone = t("errPhone");
     if (f.delivery_type === "delivery" && f.lat == null && f.address.trim().length < 5) e.address = t("errAddress");
+    if (f.delivery_type === "post" && f.post_address.trim().length < 5) e.post_address = t("errPost");
     S.errors = e;
     return !Object.keys(e).length;
   }
@@ -807,7 +815,8 @@
     if (!inTelegram && S.me === false) { toast(t("openInTg")); return; }
     S.sending = true; syncChrome();
     const payload = Object.assign({}, S.form, { items: cartLines().map((l) => ({ book_id: l.book.id, quantity: l.qty })) });
-    delete payload.lat; delete payload.lon; delete payload.acc;
+    delete payload.lat; delete payload.lon; delete payload.acc; delete payload.post_address;
+    if (S.form.delivery_type === "post") payload.address = S.form.post_address;
     if (S.form.delivery_type === "delivery" && S.form.lat != null) {
       payload.latitude = S.form.lat; payload.longitude = S.form.lon;
       // the street name from the map helps the courier when no details were typed
@@ -855,7 +864,9 @@
       case "retryme": S.me = null; render(); loadMe(); break;
       case "reload": location.reload(); break;
       case "seg":
-        S.form[el.dataset.name] = el.dataset.val; haptic("light"); saveForm();
+        S.form[el.dataset.name] = el.dataset.val;
+        if (S.form.delivery_type === "post") S.form.payment_method = "card"; // no cash by post
+        haptic("light"); saveForm();
         if (el.dataset.name === "delivery_type") { render(); break; }
         // payment: nothing else depends on it, and a full redraw would reload the map
         el.parentElement.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b === el); b.setAttribute("aria-pressed", b === el); });
@@ -916,6 +927,7 @@
       if (langChanged) { S.lang = S.me.language; document.documentElement.lang = S.lang; }
       if (!S.form.full_name) S.form.full_name = S.me.full_name || "";
       if (!S.form.phone) S.form.phone = S.me.phone || "";
+      if (!S.form.post_address) S.form.post_address = S.me.post_address || "";
       // address and point only together: text of one address with the pin of another would mislead the courier
       const blank = !S.form.address && S.form.lat == null;
       if (blank) S.form.address = S.me.address || "";

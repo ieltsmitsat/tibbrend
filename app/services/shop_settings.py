@@ -18,6 +18,7 @@ DEFAULTS: dict[str, str] = {
     "working_hours": "Har kuni 09:00 - 21:00",
     "contact_phone": "+998 90 000 00 00",
     "contact_telegram": "@admin",
+    "courier_ids": "",  # Telegram IDs allowed into the courier bot, comma separated
     "cash_on_delivery": "1",  # 1 = naqd to'lov (yetkazib berilganda) ruxsat etilgan
     "comment_auto_dm": "0",  # 1 = post ostidagi izohlarga Direct'da AI javob yuboradi
     "extra_instructions": "",  # admin's own rules for the AI (tone, promotions, etc.)

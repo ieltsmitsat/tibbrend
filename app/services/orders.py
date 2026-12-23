@@ -35,6 +35,13 @@ def find_location(address: str) -> tuple[float, float] | None:
     return (lat, lon) if -90 <= lat <= 90 and -180 <= lon <= 180 else None
 
 
+def outside_tashkent(address: str) -> bool:
+    """True when the address has a map point the courier does not serve. Typed addresses cannot be checked."""
+    point = find_location(address)
+    # shortcut: a rectangle around the city, so nearby suburbs pass; use the real border if that causes trouble
+    return point is not None and not (41.13 <= point[0] <= 41.44 and 69.08 <= point[1] <= 69.55)
+
+
 def address_text(address: str) -> str:
     """The typed part of an order address, without the map link."""
     return LOCATION_LINE_RE.sub("", address or "").strip()
@@ -98,14 +105,14 @@ async def clear_cart(session: AsyncSession, customer_id: int) -> None:
 class OrderDraft:
     full_name: str
     phone: str
-    delivery_type: str  # delivery | pickup
+    delivery_type: str  # delivery | post | pickup
     address: str
     payment_method: str  # card | cash
     note: str = ""
 
 
 async def calc_delivery(session: AsyncSession, items_total: int, delivery_type: str) -> int:
-    if delivery_type != "delivery":
+    if delivery_type == "pickup":
         return 0
     cfg = await shop_settings.get_all(session)
     free_from = shop_settings.as_int(cfg, "free_delivery_from")
@@ -211,12 +218,14 @@ async def list_orders(
     return list((await session.execute(stmt)).scalars().all())
 
 
-async def saved_addresses(session: AsyncSession, customer_id: int, limit: int = 5) -> list[Order]:
-    """The customer's different delivery addresses, newest first: one order stands for each address."""
+async def saved_addresses(
+    session: AsyncSession, customer_id: int, delivery_type: str = "delivery", limit: int = 5
+) -> list[Order]:
+    """The customer's different addresses for this delivery type, newest first: one order stands for each address."""
     found: dict[tuple[object, ...], Order] = {}
     # shortcut: looks at the last 50 orders only, add an addresses table when customers need to name or delete them
     for order in await list_orders(session, customer_id=customer_id, limit=50):
-        if order.delivery_type != "delivery" or not order.address:
+        if order.delivery_type != delivery_type or not order.address:
             continue
         point = find_location(order.address)
         # ~100 m rounding: GPS gives a slightly different point for the same house every time
@@ -250,6 +259,8 @@ async def set_status(session: AsyncSession, order_id: int, status: str) -> Order
                 raise OrderError(f"out_of_stock:{item.title}")
             taken.append((item.book_id, item.quantity))
     order.status = status
+    if status in ("new", "confirmed"):  # back in the shop: any courier may take it again
+        order.courier_id = None
     # A status change is no proof of payment: mark a card order paid here only if the customer sent a receipt
     # (manual flow). TolovAPI payments set is_paid themselves when the money really arrives.
     if status in ("confirmed", "shipped", "delivered") and order.payment_method == "card" and order.receipt_file_id:
@@ -284,6 +295,12 @@ def status_label(status: str, lang: str = "uz") -> str:
     return STATUS_LABELS.get(lang, STATUS_LABELS["uz"]).get(status, status)
 
 
+def delivery_label(delivery_type: str, lang: str = "uz") -> str:
+    if delivery_type == "post":
+        return "📮 Почта (BTS, UzPost)" if lang == "ru" else "📮 Pochta (BTS, UzPost)"
+    return "🚚 Доставка курьером" if lang == "ru" else "🚚 Kuryer orqali yetkazish"
+
+
 def order_summary(order: Order, lang: str = "uz") -> str:
     from app.services.catalog import money
 
@@ -291,8 +308,8 @@ def order_summary(order: Order, lang: str = "uz") -> str:
     lines = [f"🧾 {'Buyurtma' if uz else 'Заказ'} #{order.id} — {status_label(order.status, lang)}"]
     for it in order.items:
         lines.append(f"• {it.title} × {it.quantity} = {money(it.price * it.quantity)}")
-    if order.delivery_type == "delivery":
-        lines.append(f"🚚 {'Yetkazib berish' if uz else 'Доставка'}: {money(order.delivery_price) if order.delivery_price else ('bepul' if uz else 'бесплатно')}")
+    if order.delivery_type != "pickup":
+        lines.append(f"{delivery_label(order.delivery_type, lang)}: {money(order.delivery_price) if order.delivery_price else ('bepul' if uz else 'бесплатно')}")
         if order.address:
             lines.append(f"📍 {order.address}")
     else:

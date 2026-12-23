@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.db.models import Order
-from app.services import customer_notify, orders
+from app.services import courier, customer_notify, orders
 
 router = Router(name="admin")
 
@@ -32,6 +32,7 @@ async def change_status(call: CallbackQuery, session: AsyncSession) -> None:
         await call.answer(str(exc), show_alert=True)
         return
     await customer_notify.order_status_changed(order)
+    await courier.order_status_changed(session, order)
     who = call.from_user.full_name
     await call.answer(orders.status_label(status))
     if call.message is not None:

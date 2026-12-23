@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.security import require_admin
 from app.db.models import Book, Category, ChatMessage, Customer, Order, Payment, utcnow
 from app.db.session import get_session
-from app.services import catalog, customer_notify, customers, orders, payments, shop_settings
+from app.services import catalog, courier, customer_notify, customers, orders, payments, shop_settings
 from app.services.state import state
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
@@ -76,7 +76,7 @@ def customer_out(c: Customer | None) -> dict[str, Any] | None:
 
 def order_out(o: Order, payment: Payment | None = None) -> dict[str, Any]:
     """Everything stored for an order, so the panel shows exactly what the bot / Mini App received."""
-    point = orders.find_location(o.address) if o.delivery_type == "delivery" else None
+    point = orders.find_location(o.address) if o.delivery_type != "pickup" else None
     return {
         "id": o.id, "status": o.status, "status_label": orders.status_label(o.status), "channel": o.channel,
         "full_name": o.full_name, "phone": o.phone,
@@ -264,6 +264,7 @@ async def change_order_status(order_id: int, data: StatusIn, session: AsyncSessi
     except orders.OrderError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
     await customer_notify.order_status_changed(order)
+    await courier.order_status_changed(session, order)
     await session.refresh(order, ["updated_at"])
     return order_out(order, await payments.latest_payment(session, order.id))
 

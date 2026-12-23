@@ -56,7 +56,7 @@ async def notify_new_order(order: Order) -> None:
     if order.note:
         text += f"\n📝 {order.note}"
     await send_to_admins(text, order_admin_keyboard(order.id))
-    point = find_location(order.address) if order.delivery_type == "delivery" else None
+    point = find_location(order.address) if order.delivery_type != "pickup" else None
     if point and settings.BOT_TOKEN and settings.ADMIN_GROUP_ID:
         try:  # a real map pin under the order, like a location sent in Telegram
             await bot.send_location(settings.ADMIN_GROUP_ID, latitude=point[0], longitude=point[1])

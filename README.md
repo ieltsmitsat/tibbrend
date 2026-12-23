@@ -7,7 +7,7 @@ Telegram bot va Instagram Direct uchun kitob sotadigan AI menejer, admin panel b
 **Telegram bot**
 - Til tanlash (o'zbek / rus), katalog bo'limlari, kitob kartasi (muqova rasmi, narx, qoldiq).
 - Qidiruv, savat, "Hozir sotib olish".
-- Buyurtma: ism → telefon → yetkazib berish yoki olib ketish → manzil yoki lokatsiya → karta yoki naqd → tasdiq.
+- Buyurtma: ism → telefon → kuryer (Toshkent), pochta (viloyatlar) yoki olib ketish → manzil yoki lokatsiya → karta yoki naqd → tasdiq.
 - Karta bilan to'lansa, mijoz chek rasmini yuboradi va chek admin guruhga tushadi.
 - Erkin yozilgan har qanday savolga AI javob beradi: kitob tavsiya qiladi, narx va yetkazib berish haqida aytadi. Tavsiya qilingan kitoblar tugma bo'lib chiqadi.
 
@@ -42,6 +42,13 @@ Telegram bot va Instagram Direct uchun kitob sotadigan AI menejer, admin panel b
 - Buyurtma bekor qilinsa, band qilingan summa bo'shatiladi; bekor qilingan buyurtmaga pul kelsa, adminlarga "qaytaring" xabari boradi.
 - Botdagi "💳 Sinov to'lovi" production'da buyurtmani tasdiqlamaydi.
 - Yoqish: `.env` da `TOLOVAPI_SHOP_ID` va `TOLOVAPI_KEY` (botdagi "🔌 API va kalit"). Bo'sh bo'lsa, eski usul: mijoz chek rasmini yuboradi.
+
+**Kuryer boti** (alohida bot)
+- Kuryer faqat Toshkent shahri ichida yetkazadi. Viloyatlarga mijoz "Pochta" ni tanlaydi (BTS, UzPost, to'lov faqat karta bilan); bu buyurtmalar kuryerga ko'rinmaydi, ularni admin yuboradi.
+- Toshkent buyurtmasi tasdiqlanganda (admin yoki TolovAPI) barcha kuryerlarga xabar boradi: kitoblar va soni, mijoz ismi, telefoni, Telegrami, manzil, xarita, izoh, olinadigan pul.
+- "✅ Buyurtmani olaman" → holat "Yo'lda", boshqa kuryer ololmaydi. "📦 Yetkazildi" → holat "Yetkazildi". Mijozga va admin guruhga xabar boradi.
+- Admin holatni "Tasdiqlandi" ga qaytarsa, buyurtma kuryerdan olinib, yana hammaga taklif qilinadi.
+- Yoqish: @BotFather'da ikkinchi bot oching, tokenini `.env` dagi `COURIER_BOT_TOKEN` ga yozing. Kuryer botga /start bosadi, bot uning ID raqamini ko'rsatadi; uni Admin panel → Sozlamalar → "Kuryerlarning Telegram ID raqamlari" ga qo'shing.
 
 **Admin panel** (`/admin`)
 - Bosh sahifada statistika va kam qolgan kitoblar.
@@ -85,7 +92,7 @@ Testlar: `pytest`, lint: `ruff check app tests run.py`.
 
 ```
 app/
-  bot/            Telegram: handlers (shop, checkout, ai_chat, admin), keyboards, texts
+  bot/            Telegram: handlers (shop, checkout, ai_chat, admin), keyboards, texts; courier.py — kuryer boti
   services/       catalog, orders, customers, shop_settings, notify, debounce, state
   services/ai/    llm.py (Gemini → OpenAI), sales_agent.py (prompt va javob tahlili)
   services/tolovapi.py, payments.py  TolovAPI mijozi va to'lov tekshiruvchisi

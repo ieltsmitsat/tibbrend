@@ -59,11 +59,24 @@ TEXTS: dict[str, dict[str, str]] = {
     "phone_saved": {"uz": "✅ Raqamingiz saqlandi: {phone}", "ru": "✅ Номер сохранён: {phone}"},
     "bad_phone": {"uz": "Raqam noto'g'ri. Masalan: +998901234567", "ru": "Неверный номер. Например: +998901234567"},
     "ask_delivery": {"uz": "Qanday olasiz?", "ru": "Как получите заказ?"},
-    "btn_delivery": {"uz": "🚚 Yetkazib berish", "ru": "🚚 Доставка"},
+    "btn_delivery": {"uz": "🚚 Kuryer (Toshkent shahri)", "ru": "🚚 Курьер (город Ташкент)"},
+    "btn_post": {"uz": "📮 Pochta (viloyatlarga)", "ru": "📮 Почта (в регионы)"},
     "btn_pickup": {"uz": "🏬 Olib ketish", "ru": "🏬 Самовывоз"},
     "ask_address": {
-        "uz": "Yetkazib berish manzilini yozing (shahar/tuman, ko'cha, uy) yoki 📍 lokatsiya yuboring:",
-        "ru": "Напишите адрес доставки (город/район, улица, дом) или отправьте 📍 локацию:",
+        "uz": "Toshkent shahridagi manzilni yozing (tuman, ko'cha, uy) yoki 📍 lokatsiya yuboring:",
+        "ru": "Напишите адрес в Ташкенте (район, улица, дом) или отправьте 📍 локацию:",
+    },
+    "ask_post_address": {
+        "uz": "BTS yoki UzPost orqali yuboramiz. Manzilni yozing: viloyat, shahar/tuman, ko'cha, uy:",
+        "ru": "Отправим через BTS или UzPost. Напишите адрес: область, город/район, улица, дом:",
+    },
+    "post_card_only": {
+        "uz": "Pochta orqali yuborishda faqat karta bilan to'lanadi.",
+        "ru": "При отправке почтой оплата только картой.",
+    },
+    "only_tashkent": {
+        "uz": "Kuryer faqat Toshkent shahri ichida yetkazadi. Boshqa joylarga pochtani tanlang.",
+        "ru": "Курьер доставляет только по городу Ташкенту. В другие места выберите почту.",
     },
     "btn_location": {"uz": "📍 Lokatsiya yuborish", "ru": "📍 Отправить локацию"},
     "ask_payment": {"uz": "To'lov usulini tanlang:", "ru": "Выберите способ оплаты:"},

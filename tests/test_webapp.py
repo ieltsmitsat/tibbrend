@@ -241,6 +241,8 @@ def test_order_validation(client, signed):
     assert client.post("/api/webapp/orders", json={**base, "delivery_type": "delivery", "address": ""}, headers=signed).status_code == 422
     assert client.post("/api/webapp/orders", json={**base, "items": []}, headers=signed).status_code == 422
     assert client.post("/api/webapp/orders", json={**base, "items": [{"book_id": 99999, "quantity": 1}]}, headers=signed).status_code == 422
+    post = {**base, "delivery_type": "post", "address": "Samarqand, Registon 1"}
+    assert client.post("/api/webapp/orders", json=post, headers=signed).status_code == 422  # no cash by post
     sold_out = _book(client, in_stock=False)
     r = client.post("/api/webapp/orders", json={**base, "items": [{"book_id": sold_out["id"], "quantity": 1}]}, headers=signed)
     assert r.status_code == 409

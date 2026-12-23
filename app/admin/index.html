@@ -137,7 +137,7 @@ function payCell(o) {
 }
 function deliveryCell(o) {
   if (o.delivery_type === "pickup") return "🏬 Olib ketish";
-  return `🚚 ${nl(o.address_text) || '<span class="muted">manzil yozilmagan</span>'}${o.location ? `<br><a href="${mapUrl(o.location)}" target=_blank>📍 Xaritada ochish</a>` : ""}`;
+  return `${o.delivery_type === "post" ? "📮 <b>Pochta (BTS, UzPost)</b><br>" : "🚚 <b>Kuryer</b><br>"}${nl(o.address_text) || '<span class="muted">manzil yozilmagan</span>'}${o.location ? `<br><a href="${mapUrl(o.location)}" target=_blank>📍 Xaritada ochish</a>` : ""}`;
 }
 function statusSelect(o) {
   return `<select onchange="setStatus(${o.id}, this.value, this)" style="width:auto">${Object.entries(ST).map(([k,v]) => `<option value="${k}" ${k===o.status?"selected":""}>${v}</option>`).join("")}</select>`;
@@ -230,7 +230,7 @@ async function orderDetail(id) {
     ${line("Ism", esc(o.full_name))}${line("Telefon", `<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>`)}
     ${line("Profil", tgLink(c))}${line("Profildagi ism", esc(c.full_name))}${line("Til", esc(c.language))}
     ${line("Yetkazish", deliveryCell(o))}
-    ${line("To'liq manzil (asl matn)", o.delivery_type === "delivery" && o.location ? `<span class="muted">${nl(o.address)}</span>` : "")}
+    ${line("To'liq manzil (asl matn)", o.location ? `<span class="muted">${nl(o.address)}</span>` : "")}
     ${line("Izoh", nl(o.note))}
     ${line("Kitoblar", o.items.map(i => `${esc(i.title)}${i.book_id ? ` <span class="muted">(ID ${i.book_id})</span>` : ""} — ${money(i.price)} × ${i.quantity} = <b>${money(i.sum)}</b>`).join("<br>"))}
     ${line("Kitoblar summasi", money(o.items_total))}${line("Yetkazib berish", o.delivery_price ? money(o.delivery_price) : "bepul")}
@@ -332,6 +332,7 @@ const SETTINGS = [
   ["card_number","Karta raqami"],["card_holder","Karta egasi"],["delivery_price","Yetkazib berish narxi (so'm)"],
   ["free_delivery_from","Bepul yetkazish (so'mdan yuqori)"],["delivery_info","Yetkazib berish shartlari","ta"],["pickup_address","Olib ketish manzili"],
   ["working_hours","Ish vaqti"],["contact_phone","Telefon"],["contact_telegram","Telegram"],
+  ["courier_ids","Kuryerlarning Telegram ID raqamlari (vergul bilan; ID ni kuryer boti ko'rsatadi)"],
   ["cash_on_delivery","Naqd to'lovga ruxsat","yn"],["comment_auto_dm","Instagram izohlariga Direct'da javob","yn"],
   ["extra_instructions","AI uchun qo'shimcha ko'rsatmalar (aksiyalar, ohang, taqiqlar)","ta"],
 ];

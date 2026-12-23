@@ -82,6 +82,9 @@ async def get_me(
     user: WebAppUser = Depends(require_webapp_user), session: AsyncSession = Depends(get_session)
 ) -> dict[str, Any]:
     customer = await customers.get_or_create_telegram(session, user.id, user.full_name, user.username)
+    saved = await orders.saved_addresses(session, customer.id)
+    saved_post = await orders.saved_addresses(session, customer.id, "post", limit=1)
+    last = saved[0].address if saved else ""
     recent = await orders.list_orders(session, customer_id=customer.id, limit=20)
     pays = await payments.latest_payments(session, [o.id for o in recent])
     out = []
@@ -92,12 +95,13 @@ async def get_me(
     return {
         "full_name": customer.full_name or user.full_name,
         "phone": customer.phone or "",
-        "address": orders.address_text(customer.address or ""),
-        "location": orders.find_location(customer.address or ""),
+        "address": orders.address_text(last),
+        "location": orders.find_location(last),
         "addresses": [
             {"text": orders.address_text(o.address), "location": orders.find_location(o.address)}
-            for o in await orders.saved_addresses(session, customer.id)
+            for o in saved
         ],
+        "post_address": saved_post[0].address if saved_post else "",
         "language": customer.language or "uz",
         "orders": out,
     }
@@ -112,7 +116,7 @@ class OrderIn(BaseModel):
     items: list[OrderLineIn] = Field(min_length=1, max_length=50)
     full_name: str = Field(min_length=2, max_length=100)
     phone: str = Field(max_length=32)
-    delivery_type: Literal["delivery", "pickup"]
+    delivery_type: Literal["delivery", "post", "pickup"]
     address: str = Field(default="", max_length=500)
     payment_method: Literal["card", "cash"]
     note: str = Field(default="", max_length=500)
@@ -138,13 +142,19 @@ async def create_order(
     has_point = payload.latitude is not None and payload.longitude is not None
     if payload.delivery_type == "delivery" and len(address) < 5 and not has_point:
         raise _bad("Manzilni yozing yoki xaritada belgilang")
+    if payload.delivery_type == "post" and len(address) < 5:
+        raise _bad("Pochta uchun manzilni yozing: viloyat, tuman, ko'cha, uy")
     if payload.delivery_type == "delivery" and has_point:
         # same format as a Telegram location in the bot checkout; notify.py turns it into a map pin for admins
         link = orders.location_link(payload.latitude, payload.longitude)  # type: ignore[arg-type]
         address = f"{address}\n{link}" if address else link
+    if payload.delivery_type == "delivery" and orders.outside_tashkent(address):
+        raise _bad("Kuryer faqat Toshkent shahri ichida yetkazadi. Boshqa joylarga pochtani tanlang")
     cfg = await shop_settings.get_all(session)
     if payload.payment_method == "cash" and cfg["cash_on_delivery"] != "1":
         raise _bad("Naqd to'lov o'chirilgan")
+    if payload.payment_method == "cash" and payload.delivery_type == "post":
+        raise _bad("Pochta orqali yuborishda faqat karta bilan to'lanadi")
 
     quantities: dict[int, int] = {}
     for line in payload.items:  # merge duplicate lines; prices always come from the database
@@ -158,7 +168,7 @@ async def create_order(
         full_name=payload.full_name.strip(),
         phone=phone,
         delivery_type=payload.delivery_type,
-        address=address if payload.delivery_type == "delivery" else "",
+        address=address if payload.delivery_type != "pickup" else "",
         payment_method=payload.payment_method,
         note=payload.note.strip(),
     )

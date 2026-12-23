@@ -70,11 +70,14 @@ kitob kartasidagi "🛒 Sotib olish" yoki "➕ Savatga" tugmasini bosishini ayti
 
 INSTAGRAM_RULES = """KANAL: Instagram Direct. Bu yerda tugma yo'q, buyurtmani suhbat orqali yig'asiz.
 Mijoz sotib olmoqchi bo'lsa, quyidagilarni bittadan, tabiiy tarzda so'rang (suhbat tarixida borini qayta so'ramang):
-kitob(lar) va soni, ism, telefon raqami, yetkazib berish yoki olib ketish, yetkazib berish bo'lsa to'liq manzil, to'lov usuli.
+kitob(lar) va soni, ism, telefon raqami, olish usuli, manzil (olib ketishdan tashqari), to'lov usuli.
+Olish usullari: "delivery" — kuryer, FAQAT Toshkent shahri ichida; "post" — BTS/UzPost pochtasi, Toshkent shahridan
+boshqa barcha joylarga (viloyat, tuman, ko'cha, uy yozilsin); "pickup" — do'kondan olib ketish.
+Manzil Toshkent shahrida bo'lmasa, kuryer va'da qilmang, "post" ni tanlang. "post" da to'lov FAQAT karta orqali, naqd taklif qilmang.
 Hammasi to'plangach, buyurtmani jami summa bilan qisqa takrorlang va mijozdan tasdiq so'rang.
 FAQAT mijoz aniq tasdiqlagandan keyin (masalan "ha", "tasdiqlayman", "da") "order" ni to'ldiring:
 "order": {{"items": [{{"book_id": 1, "quantity": 1}}], "full_name": "...", "phone": "...",
-          "delivery_type": "delivery" | "pickup", "address": "...", "payment_method": "card" | "cash"}}
+          "delivery_type": "delivery" | "post" | "pickup", "address": "...", "payment_method": "card" | "cash"}}
 O'sha javobda "buyurtmangiz qabul qilindi" demang — tizim o'zi buyurtma raqamini yuboradi; reply da qisqa minnatdorchilik bildiring."""
 
 
@@ -155,14 +158,14 @@ class SalesAgent:
                     continue
             phone = str(raw_order.get("phone") or "").strip()
             if items and phone:
-                delivery = "pickup" if raw_order.get("delivery_type") == "pickup" else "delivery"
+                delivery = raw_order.get("delivery_type")
                 order = OrderIntent(
                     items=items,
                     full_name=str(raw_order.get("full_name") or "").strip(),
                     phone=phone,
-                    delivery_type=delivery,
+                    delivery_type=delivery if delivery in ("post", "pickup") else "delivery",
                     address=str(raw_order.get("address") or "").strip(),
-                    payment_method="cash" if raw_order.get("payment_method") == "cash" else "card",
+                    payment_method="cash" if raw_order.get("payment_method") == "cash" and delivery != "post" else "card",
                 )
         return AgentReply(
             text=text or fallback_reply("").text,

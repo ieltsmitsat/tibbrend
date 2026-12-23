@@ -18,7 +18,7 @@ from app.bot.texts import t
 from app.core.config import settings
 from app.db.models import Order, Payment, utcnow
 from app.db.session import SessionLocal
-from app.services import customer_notify, notify, orders
+from app.services import courier, customer_notify, notify, orders
 from app.services.catalog import money
 from app.services.tolovapi import TolovApiClient, TolovApiError, tolovapi
 
@@ -131,7 +131,8 @@ async def _mark_paid(session: AsyncSession, payment: Payment, is_test: bool) -> 
         await notify.send_to_admins(f"🧪 Sinov to'lovi keldi (#{order.id}, {money(payment.amount)}); buyurtma tasdiqlanmadi.")
         return
     order.is_paid = True
-    if order.status == "new":
+    newly_confirmed = order.status == "new"
+    if newly_confirmed:
         order.status = "confirmed"
     await session.commit()
     lang = order.customer.language or "uz"
@@ -142,6 +143,8 @@ async def _mark_paid(session: AsyncSession, payment: Payment, is_test: bool) -> 
         f"👤 {order.full_name}, {order.phone}\n✅ Buyurtma avtomatik tasdiqlandi (TolovAPI)",
         notify.order_admin_keyboard(order.id),
     )
+    if newly_confirmed:
+        await courier.order_status_changed(session, order)
 
 
 async def _mark_cancelled(session: AsyncSession, payment: Payment) -> None:

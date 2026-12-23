@@ -107,13 +107,16 @@ async def got_phone(message: Message, state: FSMContext, session: AsyncSession, 
 
 @router.callback_query(Checkout.delivery, F.data.startswith("dl:"))
 async def got_delivery(call: CallbackQuery, state: FSMContext, session: AsyncSession, customer: Customer, lang: str) -> None:
-    delivery = "pickup" if call.data == "dl:pickup" else "delivery"
+    delivery = (call.data or "").split(":")[1]
     await state.update_data(delivery_type=delivery)
     await call.answer()
-    if delivery == "delivery":
+    if delivery != "pickup":
         await state.set_state(Checkout.address)
-        await call.message.answer(t("ask_address", lang), reply_markup=kb.location_kb(lang))  # type: ignore[union-attr]
-        saved = await orders.saved_addresses(session, customer.id)
+        if delivery == "post":
+            await call.message.answer(t("ask_post_address", lang), reply_markup=kb.remove_kb)  # type: ignore[union-attr]
+        else:
+            await call.message.answer(t("ask_address", lang), reply_markup=kb.location_kb(lang))  # type: ignore[union-attr]
+        saved = await orders.saved_addresses(session, customer.id, delivery)
         if saved:
             await call.message.answer(t("saved_addresses", lang), reply_markup=kb.saved_addresses_kb(saved, lang))  # type: ignore[union-attr]
         return
@@ -127,17 +130,26 @@ async def got_saved_address(call: CallbackQuery, state: FSMContext, session: Asy
     await call.answer()
     if order is None or order.customer_id != customer.id:
         return
-    await state.update_data(address=order.address)
-    await call.message.answer("👍", reply_markup=kb.remove_kb)  # type: ignore[union-attr]
-    await _ask_payment(call.message, state, session, lang)  # type: ignore[arg-type]
+    await _set_address(call.message, state, session, lang, order.address)  # type: ignore[arg-type]
 
 
 @router.message(Checkout.address, F.location | F.text)
 async def got_address(message: Message, state: FSMContext, session: AsyncSession, lang: str) -> None:
+    if message.location and (await state.get_data())["delivery_type"] == "post":  # the post needs a written address
+        await message.answer(t("ask_post_address", lang))
+        return
     if message.location:
         address = orders.location_link(message.location.latitude, message.location.longitude)
     else:
         address = (message.text or "").strip()[:500]
+    await _set_address(message, state, session, lang, address)
+
+
+async def _set_address(message: Message, state: FSMContext, session: AsyncSession, lang: str, address: str) -> None:
+    if (await state.get_data())["delivery_type"] == "delivery" and orders.outside_tashkent(address):
+        await message.answer(t("only_tashkent", lang), reply_markup=kb.remove_kb)
+        await _ask_delivery(message, state, lang)
+        return
     await state.update_data(address=address)
     await message.answer("👍", reply_markup=kb.remove_kb)
     await _ask_payment(message, state, session, lang)
@@ -145,12 +157,17 @@ async def got_address(message: Message, state: FSMContext, session: AsyncSession
 
 async def _ask_payment(message: Message, state: FSMContext, session: AsyncSession, lang: str) -> None:
     cfg = await shop_settings.get_all(session)
+    by_post = (await state.get_data())["delivery_type"] == "post"
     await state.set_state(Checkout.payment)
-    await message.answer(t("ask_payment", lang), reply_markup=kb.payment_kb(lang, cfg["cash_on_delivery"] == "1"))
+    text = t("post_card_only", lang) if by_post else t("ask_payment", lang)
+    await message.answer(text, reply_markup=kb.payment_kb(lang, cfg["cash_on_delivery"] == "1" and not by_post))
 
 
 @router.callback_query(Checkout.payment, F.data.startswith("pay:"))
 async def got_payment(call: CallbackQuery, state: FSMContext, session: AsyncSession, customer: Customer, lang: str) -> None:
+    if call.data == "pay:cash" and (await state.get_data())["delivery_type"] == "post":  # button of an older message
+        await call.answer(t("post_card_only", lang), show_alert=True)
+        return
     await state.update_data(payment_method="cash" if call.data == "pay:cash" else "card")
     data = await state.get_data()
     lines = await _lines(session, customer, data)
@@ -158,8 +175,8 @@ async def got_payment(call: CallbackQuery, state: FSMContext, session: AsyncSess
     delivery_price = await orders.calc_delivery(session, items_total, str(data["delivery_type"]))
     uz = lang != "ru"
     summary = [f"• {b.title} × {q} = {money(b.price * q)}" for b, q in lines]
-    if data["delivery_type"] == "delivery":
-        summary.append(f"🚚 {money(delivery_price) if delivery_price else ('bepul' if uz else 'бесплатно')}")
+    if data["delivery_type"] != "pickup":
+        summary.append(f"{orders.delivery_label(str(data['delivery_type']), lang)}: {money(delivery_price) if delivery_price else ('bepul' if uz else 'бесплатно')}")
         summary.append(f"📍 {data['address']}")
     else:
         summary.append("🏬 " + ("Olib ketish" if uz else "Самовывоз"))

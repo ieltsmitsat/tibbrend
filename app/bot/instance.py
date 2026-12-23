@@ -1,4 +1,4 @@
-"""Shared aiogram Bot and Dispatcher."""
+"""Shared aiogram bots (shop and courier) and the shop Dispatcher."""
 
 import os
 import ssl
@@ -51,4 +51,5 @@ bot = Bot(
     session=_session(),
     default=DefaultBotProperties(parse_mode=None),
 )
+courier_bot = Bot(token=settings.COURIER_BOT_TOKEN or "123456:placeholder-token-bot-disabled", session=_session())
 dp = Dispatcher(storage=_storage())  # type: ignore[arg-type]

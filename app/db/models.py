@@ -85,7 +85,8 @@ class Order(Base):
     status: Mapped[str] = mapped_column(String(20), default="new")  # see ORDER_STATUSES
     full_name: Mapped[str] = mapped_column(String(255), default="")
     phone: Mapped[str] = mapped_column(String(32), default="")
-    delivery_type: Mapped[str] = mapped_column(String(20), default="delivery")  # delivery | pickup
+    delivery_type: Mapped[str] = mapped_column(String(20), default="delivery")  # delivery (Tashkent courier) | post | pickup
+    courier_id: Mapped[int | None] = mapped_column(BigInteger)  # Telegram ID of the courier who took it
     address: Mapped[str] = mapped_column(Text, default="")
     payment_method: Mapped[str] = mapped_column(String(20), default="card")  # card | cash
     is_paid: Mapped[bool] = mapped_column(Boolean, default=False)

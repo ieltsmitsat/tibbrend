@@ -24,6 +24,8 @@ def order_admin_keyboard(order_id: int) -> InlineKeyboardMarkup:
                 InlineKeyboardButton(text="📦 Yetkazildi", callback_data=f"adm:st:{order_id}:delivered"),
                 InlineKeyboardButton(text="❌ Bekor", callback_data=f"adm:st:{order_id}:cancelled"),
             ],
+            # payment is recorded separately from the status (see orders.set_status)
+            [InlineKeyboardButton(text="💰 To'lov keldi", callback_data=f"adm:paid:{order_id}")],
         ]
     )
 

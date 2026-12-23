@@ -250,9 +250,10 @@ async def set_status(session: AsyncSession, order_id: int, status: str) -> Order
                 raise OrderError(f"out_of_stock:{item.title}")
             taken.append((item.book_id, item.quantity))
     order.status = status
-    # A status change is no proof of payment: mark a card order paid here only if the customer sent a receipt
-    # (manual flow). TolovAPI payments set is_paid themselves when the money really arrives.
-    if status in ("confirmed", "shipped", "delivered") and order.payment_method == "card" and order.receipt_file_id:
+    # Status and payment are separate: confirming or shipping a card order does NOT mean the money arrived.
+    # Card orders become paid only via TolovAPI or an explicit "payment received" action (payments.mark_paid_manually).
+    # Cash is collected by the courier, so a delivered cash order is paid.
+    if status == "delivered" and order.payment_method == "cash":
         order.is_paid = True
     await session.commit()
     if status == "cancelled" and not was_cancelled:

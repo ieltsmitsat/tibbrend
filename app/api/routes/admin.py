@@ -268,6 +268,18 @@ async def change_order_status(order_id: int, data: StatusIn, session: AsyncSessi
     return order_out(order, await payments.latest_payment(session, order.id))
 
 
+@router.post("/orders/{order_id}/paid")
+async def mark_order_paid(order_id: int, session: AsyncSession = DB) -> dict[str, Any]:
+    """Admin confirms the money arrived. Separate from the status: confirming an order does not mark it paid."""
+    try:
+        order = await payments.mark_paid_manually(session, order_id)
+    except orders.OrderError as exc:
+        code = status.HTTP_404_NOT_FOUND if str(exc) == "not_found" else status.HTTP_400_BAD_REQUEST
+        raise HTTPException(code, str(exc)) from exc
+    await session.refresh(order, ["updated_at"])
+    return order_out(order, await payments.latest_payment(session, order.id))
+
+
 # --- chats ---------------------------------------------------------------------------
 
 

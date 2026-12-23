@@ -116,13 +116,13 @@ async def test_restoring_cancelled_order_fails_when_stock_is_gone(session):
     assert again.status == "cancelled" and b.stock == 1  # nothing half-changed
 
 
-async def test_card_order_with_receipt_is_paid_when_confirmed(session):
+async def test_receipt_alone_does_not_mark_card_order_paid(session):
     c = await customers.get_or_create_telegram(session, 116, "Sardor", None)
     b = await book(session, "Alkimyogar")
     order = await orders.create_order(session, c, [(b, 1)], orders.OrderDraft("S", "+998901112233", "pickup", "", "card"), "telegram")
     order.receipt_file_id = "photo123"
     await session.commit()
-    assert (await orders.set_status(session, order.id, "confirmed")).is_paid is True
+    assert (await orders.set_status(session, order.id, "confirmed")).is_paid is False  # an admin checks the money first
 
 
 async def test_free_delivery_threshold_and_pickup(session):

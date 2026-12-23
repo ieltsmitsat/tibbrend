@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot.webapp import after_webapp_order
+from app.core.config import settings
 from app.core.webapp_auth import WebAppUser, require_webapp_user
 from app.db.models import Book, Order
 from app.db.session import get_session
@@ -69,6 +70,7 @@ async def get_catalog(session: AsyncSession = Depends(get_session)) -> dict[str,
             "contact_phone": cfg["contact_phone"],
             "contact_telegram": cfg["contact_telegram"],
             "cash_allowed": cfg["cash_on_delivery"] == "1",
+            "auto_pay": settings.tolovapi_enabled,  # card payments confirmed by TolovAPI (no receipt photo)
         },
         "categories": [{"id": c.id, "name_uz": c.name_uz, "name_ru": c.name_ru or c.name_uz} for c in cats],
         "books": [book_out(b) for b in books],
@@ -81,13 +83,23 @@ async def get_me(
 ) -> dict[str, Any]:
     customer = await customers.get_or_create_telegram(session, user.id, user.full_name, user.username)
     recent = await orders.list_orders(session, customer_id=customer.id, limit=20)
+    pays = await payments.latest_payments(session, [o.id for o in recent])
+    out = []
+    for o in recent:
+        row = order_out(o)
+        row["payment"] = payments.payment_out(pays.get(o.id))
+        out.append(row)
     return {
         "full_name": customer.full_name or user.full_name,
         "phone": customer.phone or "",
-        "address": orders.LOCATION_LINE_RE.sub("", customer.address or "").strip(),
+        "address": orders.address_text(customer.address or ""),
         "location": orders.find_location(customer.address or ""),
+        "addresses": [
+            {"text": orders.address_text(o.address), "location": orders.find_location(o.address)}
+            for o in await orders.saved_addresses(session, customer.id)
+        ],
         "language": customer.language or "uz",
-        "orders": [order_out(o) for o in recent],
+        "orders": out,
     }
 
 

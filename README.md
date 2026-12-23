@@ -29,9 +29,19 @@ Telegram bot va Instagram Direct uchun kitob sotadigan AI menejer, admin panel b
 - Kitob sahifasi, savat (bepul yetkazib berishgacha qancha qolganini ko'rsatadi), rasmiylashtirish formasi.
 - Ism, telefon va manzil oldingi buyurtmadan avtomatik to'ldiriladi; telefonni Telegramdan bir tugma bilan olish mumkin.
 - Karta bilan to'lansa, karta raqami ko'rsatiladi va bot chatda chekni kutadi (chek admin guruhga tushadi).
-- "Buyurtmalarim" bo'limi, Telegram mavzusi (yorug'/qorong'i) ranglari, o'zbek/rus tili.
+- "Buyurtmalarim" bo'limi, kitob do'koni uslubi (yorug'/qorong'i rejim Telegramga mos), o'zbek/rus tili.
+- Oldingi buyurtma manzillari saqlanadi (oxirgi 5 ta): mini ilovada ham, botda ham bir bosishda tanlanadi.
 - Narx va qoldiq har doim serverda tekshiriladi; so'rovlar Telegram `initData` imzosi bilan himoyalangan.
+- Yetkazib berish manzili xaritada belgilanadi (OpenStreetMap): xaritani surib nuqta tanlanadi yoki "➤" bilan Telegram joylashuvi olinadi. Admin guruhga buyurtma ostida lokatsiya (pin) boradi.
 - Yoqish: `.env` da `WEBAPP_URL=https://<domen>/app/`. Bot menyu tugmasi va "🛍 Do'konni ochish" tugmasi o'zi paydo bo'ladi.
+
+**Karta to'lovini avtomatik tasdiqlash** ([TolovAPI.uz](https://tolovapi.uz), @AvtoTolovApp)
+- Karta tanlansa (bot, mini ilova, Instagram), mijozga aniq summa va karta ko'rsatiladi; summa 5 daqiqa band turadi.
+- Server har 3 soniyada holatni so'raydi. Pul tushsa, buyurtma "to'langan" va "tasdiqlangan" bo'ladi, mijozga va admin guruhga xabar boradi.
+- 5 daqiqada kelmasa: mijozga "🔄 Qayta to'lash" tugmasi, admin guruhga ogohlantirish. "Buyurtmalarim" dan ham to'lash mumkin.
+- Buyurtma bekor qilinsa, band qilingan summa bo'shatiladi; bekor qilingan buyurtmaga pul kelsa, adminlarga "qaytaring" xabari boradi.
+- Botdagi "💳 Sinov to'lovi" production'da buyurtmani tasdiqlamaydi.
+- Yoqish: `.env` da `TOLOVAPI_SHOP_ID` va `TOLOVAPI_KEY` (botdagi "🔌 API va kalit"). Bo'sh bo'lsa, eski usul: mijoz chek rasmini yuboradi.
 
 **Admin panel** (`/admin`)
 - Bosh sahifada statistika va kam qolgan kitoblar.
@@ -78,6 +88,8 @@ app/
   bot/            Telegram: handlers (shop, checkout, ai_chat, admin), keyboards, texts
   services/       catalog, orders, customers, shop_settings, notify, debounce, state
   services/ai/    llm.py (Gemini → OpenAI), sales_agent.py (prompt va javob tahlili)
+  services/tolovapi.py, payments.py  TolovAPI mijozi va to'lov tekshiruvchisi
+  webapp/         Telegram mini ilova (index.html, app.js, styles.css)
   services/instagram/  client.py (Graph API, imzo), handler.py (DM, buyurtma, chek, izoh)
   api/            FastAPI: public (health, login, webhook), admin API
   admin/          index.html — admin panel

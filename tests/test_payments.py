@@ -151,6 +151,60 @@ async def test_test_payment_not_fulfilled_in_production(session, fake, monkeypat
     assert any("Sinov" in m for m in fake.sent)
 
 
+async def test_cancelling_order_releases_reservation(session, fake):
+    order = await make_order(session)
+    payment = await payments.start_payment(session, order)
+    await orders.set_status(session, order.id, "cancelled")
+    assert fake.status[payment.payment_id]["status"] == "cancel"
+    async with SessionLocal() as s:
+        assert (await s.get(Payment, payment.id)).status == "cancel"
+    assert await payments.start_payment(session, await orders.get_order(session, order.id)) is None  # cancelled order
+
+
+async def test_money_for_cancelled_order_is_not_confirmed(session, fake):
+    order = await make_order(session)
+    payment = await payments.start_payment(session, order)
+    fake.status[payment.payment_id]["status"] = "paid"
+    order.status = "cancelled"  # cancelled while the customer was already paying
+    await session.commit()
+    await payments.poll_once()
+    async with SessionLocal() as s:
+        fresh = await orders.get_order(s, order.id)
+        assert fresh.is_paid is False and fresh.status == "cancelled"
+    assert not any("To'lov qabul qilindi" in m for m in fake.sent)
+    assert any(m.startswith("ADMIN:⚠️") and "qaytaring" in m for m in fake.sent)
+
+
+async def test_expired_payment_alerts_admins(session, fake):
+    order = await make_order(session)
+    payment = await payments.start_payment(session, order)
+    fake.status[payment.payment_id]["status"] = "cancel"
+    await payments.poll_once()
+    assert any(m.startswith("ADMIN:⌛") and f"#{order.id}" in m for m in fake.sent)
+
+
+async def test_instagram_expired_payment_gets_text(session, fake):
+    customer = Customer(platform="instagram", instagram_id="ig1", language="uz")
+    session.add(customer)
+    await session.commit()
+    book = next(b for b in await catalog.list_books(session) if b.in_stock)
+    order = await orders.create_order(
+        session, customer, [(book, 1)], orders.OrderDraft("Vali", "+998901112233", "pickup", "", "card"), "instagram"
+    )
+    payment = await payments.start_payment(session, order)
+    fake.status[payment.payment_id]["status"] = "cancel"
+    await payments.poll_once()
+    assert any("to'lov vaqti tugadi" in m for m in fake.sent if not m.startswith("ADMIN:"))
+
+
+async def test_latest_payments_picks_newest(session, fake):
+    order = await make_order(session)
+    await payments.start_payment(session, order)
+    second = await payments.start_payment(session, order)
+    assert (await payments.latest_payments(session, [order.id]))[order.id].id == second.id
+    assert await payments.latest_payments(session, []) == {}
+
+
 async def test_api_error_falls_back_to_manual(session, fake):
     def broken(request):
         return httpx.Response(403, json={"ok": False, "error_code": "unauthorized", "error": "Noto'g'ri shop_id yoki shop_key"})

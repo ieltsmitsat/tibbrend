@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.db.models import Customer, Order
 from app.db.session import SessionLocal
-from app.services import catalog, customers, notify, orders, shop_settings
+from app.services import catalog, customers, notify, orders, payments, shop_settings
 from app.services.ai.sales_agent import AgentReply, SalesAgent
 from app.services.catalog import money
 from app.services.debounce import Debouncer
@@ -173,7 +173,10 @@ async def _place_order(session: AsyncSession, customer: Customer, result: AgentR
         return
 
     msg = [f"✅ Buyurtmangiz #{order.id} qabul qilindi!", orders.order_summary(order, lang)]
-    if order.payment_method == "card":
+    payment = await payments.start_payment(session, order) if order.payment_method == "card" else None
+    if payment is not None:  # TolovAPI confirms the transfer automatically
+        msg.append(payments.payment_text(payment, order, lang))
+    elif order.payment_method == "card":
         cfg = await shop_settings.get_all(session)
         msg.append(
             f"💳 To'lov uchun karta: {cfg['card_number']} ({cfg['card_holder']})\n"

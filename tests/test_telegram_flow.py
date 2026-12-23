@@ -2,6 +2,7 @@
 
 import itertools
 from datetime import datetime
+from html import unescape
 
 import pytest
 from aiogram import Bot, Dispatcher
@@ -11,8 +12,9 @@ from aiogram.methods import TelegramMethod
 from aiogram.types import CallbackQuery, Chat, Contact, Message, Update, User
 from sqlalchemy import select
 
+from app.bot.handlers.shop import book_caption
 from app.bot.setup import setup_dispatcher
-from app.db.models import Book, Order
+from app.db.models import Book, Customer, Order
 
 USER = User(id=555, is_bot=False, first_name="Ali")
 CHAT = Chat(id=555, type="private")
@@ -63,20 +65,96 @@ def cb(data: str) -> Update:
     return Update(update_id=next(ids), callback_query=CallbackQuery(id=str(next(ids)), from_user=USER, chat_instance="c", message=m, data=data))
 
 
+async def _customer(session) -> Customer:
+    session.expire_all()
+    return (await session.execute(select(Customer).where(Customer.telegram_id == USER.id))).scalar_one()
+
+
 async def test_buy_now_checkout_creates_order(tg, session):
     bot, dp, s = tg
     book = (await session.execute(select(Book).where(Book.title == "Alkimyogar"))).scalar_one()
     for upd in [
-        msg("/start"), cb("lang:uz"), msg("📚 Katalog"), cb(f"book:{book.id}"), cb(f"buy:{book.id}"),
-        msg("Ali Valiyev"), msg(contact=Contact(phone_number="998901234567", first_name="Ali")),
+        msg("/start"), cb("lang:uz"), msg(contact=Contact(phone_number="998901234567", first_name="Ali")),
+        msg("📚 Katalog"), cb(f"book:{book.id}"), cb(f"buy:{book.id}"),
+        # name (from Telegram) and phone (registration) are known: checkout starts at delivery
         cb("dl:delivery"), msg("Toshkent, Yunusobod 4-12"), cb("pay:card"), cb("ok:yes"),
     ]:
         await dp.feed_update(bot, upd)
     order = (await session.execute(select(Order))).scalar_one()
-    assert order.full_name == "Ali Valiyev" and order.phone == "+998901234567"
+    assert order.full_name == "Ali" and order.phone == "+998901234567"
     assert order.total == 55000 + 25000 and order.address.startswith("Toshkent")
     texts = "\n".join(s.texts())
+    assert "Raqamingiz saqlandi" in texts and "Ismingizni yozing" not in texts
     assert "Buyurtmani tekshiring" in texts and f"#{order.id} qabul qilindi" in texts and "8600" in texts
+
+
+async def test_saved_address_is_offered_and_reused(tg, session):
+    bot, dp, s = tg
+    book = (await session.execute(select(Book).where(Book.title == "Alkimyogar"))).scalar_one()
+    start = [cb(f"buy:{book.id}"), cb("dl:delivery")]
+    finish = [cb("pay:cash"), cb("ok:yes")]
+    for upd in [msg("/start"), cb("lang:uz"), msg("901234567"), *start]:
+        await dp.feed_update(bot, upd)
+    assert "oldingi manzil" not in "\n".join(s.texts())  # nothing saved yet
+    for upd in [msg("Yunusobod 4-12"), *finish, *start]:
+        await dp.feed_update(bot, upd)
+    first = (await session.execute(select(Order))).scalar_one()
+    button = s.calls[-1].reply_markup.inline_keyboard[0][0]
+    assert button.text == "📍 Yunusobod 4-12" and button.callback_data == f"addr:{first.id}"
+    for upd in [cb(button.callback_data), *finish]:
+        await dp.feed_update(bot, upd)
+    assert [o.address for o in (await session.execute(select(Order))).scalars()] == ["Yunusobod 4-12"] * 2
+
+
+async def test_saved_address_of_another_customer_is_refused(tg, session):
+    bot, dp, s = tg
+    stranger = Customer(telegram_id=999)
+    session.add(stranger)
+    await session.flush()
+    order = Order(customer_id=stranger.id, address="Begona manzil")
+    session.add(order)
+    await session.commit()
+    book = (await session.execute(select(Book).where(Book.title == "Alkimyogar"))).scalar_one()
+    for upd in [msg("/start"), cb("lang:uz"), msg("901234567"), cb(f"buy:{book.id}"), cb("dl:delivery")]:
+        await dp.feed_update(bot, upd)
+    s.calls.clear()
+    await dp.feed_update(bot, cb(f"addr:{order.id}"))
+    assert "To'lov usulini" not in "\n".join(s.texts())
+
+
+def test_book_caption_is_safe_html_within_limit():
+    book = Book(title="A < B & C", author="", description="<b>&" * 500, price=1000, stock=1, language="uz", cover_type="")
+    caption = book_caption(book, "uz")
+    assert "A &lt; B &amp; C" in caption and "<b>&" not in caption
+    assert len(unescape(caption)) < 1024
+
+
+async def test_start_asks_language_and_phone_only_once(tg, session):
+    bot, dp, s = tg
+    for upd in [msg("/start"), cb("lang:ru"), msg("90 123 45 67")]:
+        await dp.feed_update(bot, upd)
+    customer = await _customer(session)
+    assert customer.lang_chosen and customer.language == "ru" and customer.phone == "+998901234567"
+
+    s.calls.clear()
+    await dp.feed_update(bot, msg("/start"))
+    texts = "\n".join(s.texts())
+    assert "Выберите язык" not in texts and "номер телефона" not in texts
+    assert "Добро пожаловать" in texts  # straight to the menu, in the saved language
+
+
+async def test_start_asks_only_missing_phone(tg, session):
+    bot, dp, s = tg
+    await dp.feed_update(bot, msg("/start"))
+    await dp.feed_update(bot, cb("lang:uz"))
+    await dp.feed_update(bot, msg("📚 Katalog"))  # skipped the phone question
+    s.calls.clear()
+    await dp.feed_update(bot, msg("/start"))
+    texts = "\n".join(s.texts())
+    assert "Tilni tanlang" not in texts and "telefon raqamingizni" in texts
+    await dp.feed_update(bot, msg("bad"))
+    assert "Raqam noto'g'ri" in "\n".join(s.texts())
+    assert (await _customer(session)).phone is None
 
 
 async def test_cart_checkout_and_menu_cancels_flow(tg, session):
@@ -84,13 +162,14 @@ async def test_cart_checkout_and_menu_cancels_flow(tg, session):
     book = (await session.execute(select(Book).where(Book.title == "Atom odatlar"))).scalar_one()
     for upd in [msg("/start"), cb("lang:ru"), cb(f"add:{book.id}"), cb(f"add:{book.id}"), msg("🛒 Корзина"), cb("cart:checkout")]:
         await dp.feed_update(bot, upd)
-    assert "× 2" in "\n".join(s.texts())
+    texts = "\n".join(s.texts())
+    assert "× 2" in texts and "Отправьте номер телефона" in texts  # phone still unknown: asked in checkout
     # pressing a menu button in the middle of checkout leaves the flow
     await dp.feed_update(bot, msg("📦 Мои заказы"))
-    await dp.feed_update(bot, msg("Вася"))  # would have been taken as the name otherwise
     assert (await session.execute(select(Order))).first() is None
-    for upd in [cb("cart:checkout"), msg("Вася"), msg("+998 90 123 45 67"), cb("dl:pickup"), cb("pay:cash"), cb("ok:yes")]:
+    for upd in [cb("cart:checkout"), msg("+998 90 123 45 67"), cb("dl:pickup"), cb("pay:cash"), cb("ok:yes")]:
         await dp.feed_update(bot, upd)
     order = (await session.execute(select(Order))).scalar_one()
     assert order.total == 158000 and order.delivery_type == "pickup" and order.payment_method == "cash"
     assert "Ваш заказ" in "\n".join(s.texts())
+    assert (await _customer(session)).phone == "+998901234567"  # saved for next time

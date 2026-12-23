@@ -4,8 +4,9 @@ import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -28,12 +29,21 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     yield
 
 
+class FreshStaticFiles(StaticFiles):
+    """Pages are revalidated on every open; otherwise Telegram keeps showing an old Mini App after an update."""
+
+    def file_response(self, *args: Any, **kwargs: Any) -> Response:
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 app = FastAPI(title=settings.PROJECT_NAME, lifespan=lifespan)
 app.include_router(public.router)
 app.include_router(admin.router)
 app.include_router(webapp.router)
-app.mount("/admin", StaticFiles(directory=ADMIN_DIR, html=True), name="admin")
-app.mount("/app", StaticFiles(directory=WEBAPP_DIR, html=True), name="webapp")
+app.mount("/admin", FreshStaticFiles(directory=ADMIN_DIR, html=True), name="admin")
+app.mount("/app", FreshStaticFiles(directory=WEBAPP_DIR, html=True), name="webapp")
 
 
 @app.get("/", include_in_schema=False)

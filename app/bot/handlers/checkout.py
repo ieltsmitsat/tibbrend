@@ -35,20 +35,36 @@ async def _lines(session: AsyncSession, customer: Customer, data: dict[str, obje
     return [(it.book, it.quantity) for it in await orders.get_cart(session, customer.id)]
 
 
-async def _start(message: Message, state: FSMContext, lang: str, book_id: int | None) -> None:
+async def _start(message: Message, state: FSMContext, customer: Customer, lang: str, book_id: int | None) -> None:
+    """Name and phone are asked only if the customer has not given them before."""
     await state.clear()
     await state.update_data(book_id=book_id)
-    await state.set_state(Checkout.name)
-    await message.answer(t("ask_name", lang), reply_markup=kb.remove_kb)
+    if customer.full_name:
+        await state.update_data(full_name=customer.full_name)
+    else:
+        await state.set_state(Checkout.name)
+        await message.answer(t("ask_name", lang), reply_markup=kb.remove_kb)
+        return
+    if customer.phone:
+        await state.update_data(phone=customer.phone)
+        await _ask_delivery(message, state, lang)
+    else:
+        await state.set_state(Checkout.phone)
+        await message.answer(t("ask_phone", lang), reply_markup=kb.phone_kb(lang))
+
+
+async def _ask_delivery(message: Message, state: FSMContext, lang: str) -> None:
+    await state.set_state(Checkout.delivery)
+    await message.answer(t("ask_delivery", lang), reply_markup=kb.delivery_kb(lang))
 
 
 @router.callback_query(F.data.startswith("buy:"))
-async def buy_now(call: CallbackQuery, state: FSMContext, session: AsyncSession, lang: str) -> None:
+async def buy_now(call: CallbackQuery, state: FSMContext, session: AsyncSession, customer: Customer, lang: str) -> None:
     book = await catalog.get_book(session, int((call.data or "buy:0").split(":")[1]))
     if book is None or not book.in_stock:
         await call.answer(t("out_of_stock", lang), show_alert=True)
         return
-    await _start(call.message, state, lang, book.id)  # type: ignore[arg-type]
+    await _start(call.message, state, customer, lang, book.id)  # type: ignore[arg-type]
     await call.answer()
 
 
@@ -57,40 +73,62 @@ async def checkout_cart(call: CallbackQuery, state: FSMContext, session: AsyncSe
     if not await orders.get_cart(session, customer.id):
         await call.answer(t("cart_empty", lang), show_alert=True)
         return
-    await _start(call.message, state, lang, None)  # type: ignore[arg-type]
+    await _start(call.message, state, customer, lang, None)  # type: ignore[arg-type]
     await call.answer()
 
 
 @router.message(Checkout.name, F.text)
-async def got_name(message: Message, state: FSMContext, lang: str) -> None:
-    await state.update_data(full_name=(message.text or "").strip()[:100])
+async def got_name(message: Message, state: FSMContext, session: AsyncSession, customer: Customer, lang: str) -> None:
+    name = (message.text or "").strip()[:100]
+    customer.full_name = name  # remembered right away, not only after the order is placed
+    await session.commit()
+    await state.update_data(full_name=name)
+    if customer.phone:
+        await state.update_data(phone=customer.phone)
+        await _ask_delivery(message, state, lang)
+        return
     await state.set_state(Checkout.phone)
     await message.answer(t("ask_phone", lang), reply_markup=kb.phone_kb(lang))
 
 
 @router.message(Checkout.phone, F.contact | F.text)
-async def got_phone(message: Message, state: FSMContext, lang: str) -> None:
+async def got_phone(message: Message, state: FSMContext, session: AsyncSession, customer: Customer, lang: str) -> None:
     raw = message.contact.phone_number if message.contact else (message.text or "")
     phone = normalize_phone(raw)
     if phone is None:
         await message.answer(t("bad_phone", lang))
         return
+    customer.phone = phone
+    await session.commit()
     await state.update_data(phone=phone)
-    await state.set_state(Checkout.delivery)
     await message.answer("👍", reply_markup=kb.remove_kb)
-    await message.answer(t("ask_delivery", lang), reply_markup=kb.delivery_kb(lang))
+    await _ask_delivery(message, state, lang)
 
 
 @router.callback_query(Checkout.delivery, F.data.startswith("dl:"))
-async def got_delivery(call: CallbackQuery, state: FSMContext, session: AsyncSession, lang: str) -> None:
+async def got_delivery(call: CallbackQuery, state: FSMContext, session: AsyncSession, customer: Customer, lang: str) -> None:
     delivery = "pickup" if call.data == "dl:pickup" else "delivery"
     await state.update_data(delivery_type=delivery)
     await call.answer()
     if delivery == "delivery":
         await state.set_state(Checkout.address)
         await call.message.answer(t("ask_address", lang), reply_markup=kb.location_kb(lang))  # type: ignore[union-attr]
+        saved = await orders.saved_addresses(session, customer.id)
+        if saved:
+            await call.message.answer(t("saved_addresses", lang), reply_markup=kb.saved_addresses_kb(saved, lang))  # type: ignore[union-attr]
         return
     await state.update_data(address="")
+    await _ask_payment(call.message, state, session, lang)  # type: ignore[arg-type]
+
+
+@router.callback_query(Checkout.address, F.data.startswith("addr:"))
+async def got_saved_address(call: CallbackQuery, state: FSMContext, session: AsyncSession, customer: Customer, lang: str) -> None:
+    order = await orders.get_order(session, int((call.data or "addr:0").split(":")[1]))
+    await call.answer()
+    if order is None or order.customer_id != customer.id:
+        return
+    await state.update_data(address=order.address)
+    await call.message.answer("👍", reply_markup=kb.remove_kb)  # type: ignore[union-attr]
     await _ask_payment(call.message, state, session, lang)  # type: ignore[arg-type]
 
 

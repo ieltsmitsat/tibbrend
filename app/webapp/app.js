@@ -15,16 +15,16 @@
       cart: "Savat", cartBtn: "Savat · {n} ta · {sum}", empty: "Savat bo'sh", emptyHint: "Katalogdan kitob tanlang",
       toCatalog: "Katalogga qaytish", nothing: "Hech narsa topilmadi", items: "Kitoblar", delivery: "Yetkazib berish",
       free: "bepul", total: "Jami", checkout: "Rasmiylashtirish · {sum}", freeLeft: "Yana {sum} — yetkazib berish bepul",
-      freeOk: "Yetkazib berish bepul 🎉", name: "Ism", phone: "Telefon", sharePhone: "Telegramdan olish",
+      freeOk: "Yetkazib berish bepul", name: "Ism", phone: "Telefon", sharePhone: "Telegramdan olish",
       how: "Qabul qilish", pickup: "Olib ketish", address: "Manzil", addressPh: "Shahar, ko'cha, uy, mo'ljal",
       pay: "To'lov", card: "Karta", cash: "Naqd", note: "Izoh (ixtiyoriy)", order: "Buyurtma berish · {sum}",
       sending: "Yuborilmoqda…", errName: "Ismingizni yozing", errPhone: "Telefon raqam noto'g'ri",
       errAddress: "Xaritada belgilang yoki manzilni yozing", thanks: "Rahmat!",
-      onMap: "Manzil xaritada", mapHint: "Xaritani suring: 📍 yetkazib berish nuqtasida tursin",
+      onMap: "Manzil xaritada", mapHint: "Xaritani suring: qizil belgi yetkazib berish nuqtasida tursin",
       details: "Uy, xonadon, mo'ljal", detailsPh: "Masalan: 12-uy, 45-xonadon, maktab yonida",
       locating: "Joylashuv aniqlanmoqda…", locErr: "Joylashuvni aniqlab bo'lmadi. Xaritada qo'lda belgilang.",
       locDenied: "Joylashuvga ruxsat berilmagan. Telegram sozlamalarida ruxsat bering yoki xaritada belgilang.",
-      myLocation: "Mening joylashuvim", orderNo: "Buyurtma #{id} qabul qilindi",
+      myLocation: "Mening joylashuvim", payNow: "To'lash", orderNo: "Buyurtma #{id} qabul qilindi",
       payCard: "Shu kartaga {sum} o'tkazing", copy: "Nusxa", copied: "Nusxa olindi",
       sendReceipt: "To'lovdan so'ng chek rasmini botga yuboring — bot sizni kutyapti.",
       cashNote: "Kuryer bilan bog'lanamiz, to'lov qabul qilganda.", close: "Botga qaytish",
@@ -33,26 +33,32 @@
       pickupAt: "Olib ketish manzili", hours: "Ish vaqti", networkErr: "Internet bilan muammo, qayta urinib ko'ring",
       openInTg: "Buyurtma berish uchun do'konni Telegram botdan oching", added: "Savatga qo'shildi", paid: "to'langan",
       freeFrom: "{sum} dan ortiq buyurtmaga yetkazib berish bepul", checkoutTitle: "Rasmiylashtirish",
-      payExact: "Aynan {sum} o'tkazing", waiting: "To'lov kutilmoqda… {time}", paidOk: "To'lov qabul qilindi ✅",
+      payExact: "Aynan {sum} o'tkazing", waiting: "To'lov kutilmoqda… {time}", paidOk: "To'lov qabul qilindi",
       paidHint: "Buyurtma tasdiqlandi, tez orada yetkazamiz.", expired: "To'lov vaqti tugadi",
       repay: "Qayta to'lash", autoHint: "Pul tushishi bilan buyurtma o'zi tasdiqlanadi, chek kerak emas.",
       exactWarn: "Summa aynan shunday bo'lishi kerak, aks holda to'lov aniqlanmaydi.",
+      catalog: "Katalog", accuracy: "aniqlik ±{m} m",
+      lowAcc: "Joylashuv taxminiy (±{m} m). Xaritani surib, qizil belgini aniq uyingizga qo'ying.",
+      hello: "Salom, {name}", welcome: "Xush kelibsiz", allBooks: "Barcha kitoblar", results: "Qidiruv natijalari",
+      count: "{n} ta", freeTitle: "Bepul yetkazib berish", freeSub: "{sum} dan ortiq buyurtmalarga",
+      addToCart: "Savatga qo'shish", less: "Bittaga kamaytirish", more: "Yana bitta qo'shish", retry: "Qayta urinish", pcs: "{n} ta",
+      savedAddr: "Oldingi manzillar", newAddr: "Yangi manzil", mapPoint: "Xaritadagi nuqta",
     },
     ru: {
       search: "Поиск книги или автора", all: "Все", add: "В корзину", out: "Нет в наличии", left: "Осталось {n} шт",
       cart: "Корзина", cartBtn: "Корзина · {n} шт · {sum}", empty: "Корзина пуста", emptyHint: "Выберите книгу в каталоге",
       toCatalog: "В каталог", nothing: "Ничего не найдено", items: "Книги", delivery: "Доставка",
       free: "бесплатно", total: "Итого", checkout: "Оформить · {sum}", freeLeft: "Ещё {sum} — доставка бесплатно",
-      freeOk: "Доставка бесплатно 🎉", name: "Имя", phone: "Телефон", sharePhone: "Из Telegram",
+      freeOk: "Доставка бесплатно", name: "Имя", phone: "Телефон", sharePhone: "Из Telegram",
       how: "Получение", pickup: "Самовывоз", address: "Адрес", addressPh: "Город, улица, дом, ориентир",
       pay: "Оплата", card: "Карта", cash: "Наличные", note: "Комментарий (необязательно)", order: "Заказать · {sum}",
       sending: "Отправляем…", errName: "Укажите имя", errPhone: "Неверный номер телефона",
       errAddress: "Отметьте на карте или напишите адрес", thanks: "Спасибо!",
-      onMap: "Адрес на карте", mapHint: "Двигайте карту: 📍 должна стоять на месте доставки",
+      onMap: "Адрес на карте", mapHint: "Двигайте карту: красная метка должна стоять на месте доставки",
       details: "Дом, квартира, ориентир", detailsPh: "Например: дом 12, кв. 45, возле школы",
       locating: "Определяем местоположение…", locErr: "Не удалось определить местоположение. Отметьте на карте.",
       locDenied: "Нет доступа к геолокации. Разрешите в настройках Telegram или отметьте на карте.",
-      myLocation: "Моё местоположение", orderNo: "Заказ #{id} принят",
+      myLocation: "Моё местоположение", payNow: "Оплатить", orderNo: "Заказ #{id} принят",
       payCard: "Переведите {sum} на эту карту", copy: "Копировать", copied: "Скопировано",
       sendReceipt: "После оплаты отправьте фото чека боту — бот ждёт.",
       cashNote: "Курьер свяжется с вами, оплата при получении.", close: "Вернуться в бот",
@@ -61,10 +67,16 @@
       pickupAt: "Адрес самовывоза", hours: "Время работы", networkErr: "Проблема с интернетом, попробуйте ещё раз",
       openInTg: "Чтобы оформить заказ, откройте магазин из Telegram-бота", added: "Добавлено в корзину", paid: "оплачен",
       freeFrom: "Бесплатная доставка при заказе от {sum}", checkoutTitle: "Оформление",
-      payExact: "Переведите ровно {sum}", waiting: "Ожидаем оплату… {time}", paidOk: "Оплата получена ✅",
+      payExact: "Переведите ровно {sum}", waiting: "Ожидаем оплату… {time}", paidOk: "Оплата получена",
       paidHint: "Заказ подтверждён, скоро доставим.", expired: "Время оплаты истекло",
       repay: "Оплатить снова", autoHint: "Как только деньги поступят, заказ подтвердится сам, чек не нужен.",
       exactWarn: "Сумма должна быть точно такой, иначе платёж не определится.",
+      catalog: "Каталог", accuracy: "точность ±{m} м",
+      lowAcc: "Местоположение примерное (±{m} м). Сдвиньте карту, чтобы красная метка стояла точно у дома.",
+      hello: "Здравствуйте, {name}", welcome: "Добро пожаловать", allBooks: "Все книги", results: "Результаты поиска",
+      count: "{n} шт", freeTitle: "Бесплатная доставка", freeSub: "При заказе от {sum}",
+      addToCart: "Добавить в корзину", less: "Убрать один", more: "Добавить ещё один", retry: "Повторить", pcs: "{n} шт",
+      savedAddr: "Прежние адреса", newAddr: "Новый адрес", mapPoint: "Точка на карте",
     },
   };
 
@@ -80,6 +92,8 @@
   const $app = document.getElementById("app");
   const $toast = document.getElementById("toast");
   const $fallback = document.getElementById("fallback-main");
+  // created here if missing: Telegram may keep an older cached index.html next to a newer app.js
+  const $tabbar = document.getElementById("tabbar") || Object.assign(document.body.appendChild(document.createElement("nav")), { id: "tabbar", className: "tabbar", hidden: true });
 
   // --- helpers ------------------------------------------------------------------------
 
@@ -119,12 +133,48 @@
     return body;
   }
 
-  // Deterministic gradient cover for books without a picture.
+  // Price with a smaller currency, e.g. "45 000 so'm".
+  function priceHTML(n) {
+    const m = money(n), i = m.lastIndexOf(" ");
+    return `${m.slice(0, i)}<small>${m.slice(i)}</small>`;
+  }
+
+  // Line icons (stroke paths, 24x24).
+  const ICON = {
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    back: '<path d="m15 18-6-6 6-6"/>',
+    book: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+    bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+    box: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+    truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+    pin: '<path d="M12 21s7-6 7-11.5a7 7 0 1 0-14 0C5 15 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    receipt: '<path d="M5 3v18l2.5-1.5L10 21l2-1.5 2 1.5 2.5-1.5L19 21V3z"/><path d="M9 8h6M9 12h6"/>',
+    cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+    phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
+    alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+    locate: '<path d="M3 11 22 2l-9 19-2-8z"/>',
+  };
+  function ic(name) {
+    return `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
+  }
+  const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22.5s7.5-6.4 7.5-12.5a7.5 7.5 0 1 0-15 0c0 6.1 7.5 12.5 7.5 12.5z" fill="#a3312c" stroke="#fff" stroke-width="1.4"/><circle cx="12" cy="10" r="2.8" fill="#fff"/></svg>';
+
+  // Books without a picture get a "printed" cover: a colour pair picked from the title, serif title, author at the foot.
+  const COVERS = [["#22313f", "#e3bd6d"], ["#7a2a2a", "#f0d3a0"], ["#1d4e5f", "#e6d3a3"], ["#43305c", "#e0c48a"],
+    ["#1f5244", "#ecd9a8"], ["#6e2a45", "#efcfa4"], ["#33363f", "#d9b36a"], ["#5b3a1e", "#f0c98d"], ["#74591d", "#fbecc4"]];
+  function palette(b) { let h = 0; for (const ch of b.title) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COVERS[h % COVERS.length]; }
   function coverHTML(b) {
-    if (b.image_url) return `<div class="cover"><img src="${esc(b.image_url)}" alt="" loading="lazy" onerror="this.remove()">${badge(b)}</div>`;
-    let h = 0; for (const ch of b.title) h = (h * 31 + ch.charCodeAt(0)) % 360;
-    const bg = `linear-gradient(150deg, hsl(${h} 62% 52%), hsl(${(h + 40) % 360} 58% 34%))`;
-    return `<div class="cover"><div class="gen" style="background:${bg}"><div class="t">${esc(b.title)}</div><div class="a">${esc(b.author)}</div></div>${badge(b)}</div>`;
+    const [c1, c2] = palette(b);
+    // the longest word has to fit on one line of the cover
+    const size = Math.max(6.5, Math.min(11.5, 100 / Math.max(...b.title.split(/\s+/).map((w) => w.length)))).toFixed(1);
+    const img = b.image_url ? `<img src="${esc(b.image_url)}" alt="" loading="lazy" onerror="this.remove()">` : "";
+    return `<div class="cover" style="--c1:${c1};--c2:${c2}"><div class="gen" aria-hidden="true"><div class="t" style="font-size:${size}cqw">${esc(b.title)}</div><i class="rule"></i>` +
+      `<div class="a">${esc(b.author)}</div></div>${img}${badge(b)}</div>`;
   }
   function badge(b) {
     if (!b.in_stock) return `<span class="badge">${t("out")}</span>`;
@@ -160,13 +210,21 @@
     save();
   }
 
-  function actionHTML(b) {
-    if (!b.in_stock) return `<button class="add" disabled>${t("out")}</button>`;
-    const q = qty(b.id);
-    if (!q) return `<button class="add" data-act="inc" data-id="${b.id}">${t("add")}</button>`;
-    return `<div class="stepper"><button data-act="dec" data-id="${b.id}">−</button><span>${q}</span>` +
-      `<button data-act="inc" data-id="${b.id}" ${q >= b.stock ? "disabled" : ""}>+</button></div>`;
+  // v: "card" (round + in the grid), "full" (big button on the book page), "line" (cart row stepper)
+  function actionHTML(b, v) {
+    const q = qty(b.id), wide = v === "full";
+    if (!b.in_stock && !q) {
+      return wide ? `<button class="btn" disabled>${t("out")}</button>` : `<button class="add-round" disabled aria-label="${t("out")}">${ic("x")}</button>`;
+    }
+    if (!q) {
+      return wide ? `<button class="btn" data-act="inc" data-id="${b.id}">${ic("bag")}${t("addToCart")}</button>`
+        : `<button class="add-round" data-act="inc" data-id="${b.id}" aria-label="${t("add")}: ${esc(b.title)}">${ic("plus")}</button>`;
+    }
+    return `<div class="stepper${wide ? " wide" : ""}"><button data-act="dec" data-id="${b.id}" aria-label="${t("less")}">${ic("minus")}</button>` +
+      `<span aria-live="polite">${wide ? t("pcs", { n: q }) : q}</span>` +
+      `<button data-act="inc" data-id="${b.id}" ${q >= b.stock ? "disabled" : ""} aria-label="${t("more")}">${ic("plus")}</button></div>`;
   }
+  function actionSlot(b, v) { return `<div data-action="${b.id}" data-v="${v}">${actionHTML(b, v)}</div>`; }
 
   // --- navigation and the main button --------------------------------------------------
 
@@ -211,13 +269,34 @@
     } else if (S.view === "done") {
       setMain(t("close"), () => { if (inTelegram) tg.close(); else home(); });
     } else hideMain();
-    const dot = document.querySelector("[data-cart-dot]");
-    if (dot) { dot.textContent = n; dot.hidden = !n; }
+    renderTabbar(n);
+  }
+
+  // Bottom menu: catalog, cart and my orders are always one tap away (hidden while ordering / paying).
+  const TAB_OF = { list: "list", book: "list", cart: "cart", orders: "orders" };
+  let shownCount = 0;
+  function renderTabbar(n) {
+    const active = TAB_OF[S.view];
+    $tabbar.hidden = !active;
+    document.body.classList.toggle("has-tabs", !!active);
+    if (!active) return;
+    const tab = (key, ico, label, extra) =>
+      `<button type="button" class="${active === key ? "on" : ""}" ${active === key ? 'aria-current="page"' : ""} data-tab="${key}"><span class="ico">${ico}${extra || ""}</span>${label}</button>`;
+    $tabbar.innerHTML = tab("list", ic("book"), t("catalog")) +
+      tab("cart", ic("bag"), t("cart"), n ? `<span class="dot${n !== shownCount ? " bump" : ""}">${n}</span>` : "") +
+      tab("orders", ic("box"), t("myOrders"));
+    shownCount = n;
+  }
+
+  function openTab(key) {
+    haptic("light");
+    S.stack = []; S.view = key; S.arg = null; render(); window.scrollTo(0, 0);
+    if (key === "orders") loadMe();
   }
 
   // --- views ----------------------------------------------------------------------------
 
-  function backBar() { return inTelegram ? "" : `<button class="link-btn" data-act="back" style="margin-bottom:8px">← ${t("back")}</button>`; }
+  function backBar(cls) { return inTelegram ? "" : `<button class="link-btn ${cls || ""}" data-act="back" style="margin-bottom:8px">${ic("back")}${t("back")}</button>`; }
 
   function filteredBooks() {
     const words = norm(S.q).split(/\s+/).filter(Boolean);
@@ -229,37 +308,43 @@
     }).sort((a, b) => (b.in_stock - a.in_stock));
   }
 
+  function catName(c) { return S.lang === "ru" ? c.name_ru : c.name_uz; }
+
+  // Section heading + grid; re-rendered on its own while the customer types in the search field.
   function gridHTML() {
     const list = filteredBooks();
-    if (!list.length) return `<div class="empty"><div class="big">🔍</div>${t("nothing")}</div>`;
-    return `<div class="grid">` + list.map((b) => `
-      <div class="card ${b.in_stock ? "" : "off"}" data-card="${b.id}">
-        <div data-act="open" data-id="${b.id}">${coverHTML(b)}</div>
-        <div class="card-body">
-          <div class="card-title" data-act="open" data-id="${b.id}">${esc(b.title)}</div>
-          <div class="card-author">${esc(b.author)}</div>
-          <div class="price">${money(b.price)}</div>
-          <div data-action="${b.id}">${actionHTML(b)}</div>
-        </div>
+    const cat = S.cat && S.categories.find((c) => c.id === S.cat);
+    const head = `<div class="sec-head"><h2>${esc(S.q ? t("results") : cat ? catName(cat) : t("allBooks"))}</h2><span>${t("count", { n: list.length })}</span></div>`;
+    if (!list.length) return head + `<div class="empty"><div class="big">${ic("search")}</div><b>${t("nothing")}</b>
+      <button class="btn ghost" data-act="showall">${t("allBooks")}</button></div>`;
+    return head + `<div class="grid">` + list.map((b) => `
+      <div class="card ${b.in_stock ? "" : "off"}">
+        <div class="stand" data-act="open" data-id="${b.id}">${coverHTML(b)}</div>
+        <button type="button" class="card-title" data-act="open" data-id="${b.id}">${esc(b.title)}</button>
+        <div class="card-author">${esc(b.author)}</div>
+        <div class="card-foot"><div class="price">${priceHTML(b.price)}</div>${actionSlot(b, "card")}</div>
       </div>`).join("") + `</div>`;
   }
 
+  function userName() {
+    const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    return (u && u.first_name) || (S.me && S.me.full_name && S.me.full_name.split(" ")[0]) || "";
+  }
+
   function viewList() {
-    const cats = [{ id: 0, name: t("all") }].concat(S.categories.map((c) => ({ id: c.id, name: S.lang === "ru" ? c.name_ru : c.name_uz })));
-    const s = S.shop;
-    const banner = s && s.free_delivery_from ? `<div class="banner">🚚 ${esc(t("freeFrom", { sum: money(s.free_delivery_from) }))}</div>` : "";
+    const cats = [{ id: 0, name: t("all") }].concat(S.categories.map((c) => ({ id: c.id, name: catName(c) })));
+    const s = S.shop, name = userName();
+    const hero = s && s.free_delivery_from ? `<div class="hero"><b>${t("freeTitle")}</b><span>${esc(t("freeSub", { sum: money(s.free_delivery_from) }))}</span>
+      <div class="art">${ic("truck")}</div></div>` : "";
     return `
-      <div class="top">
-        <div class="top-row">
-          <div class="shop-name">📚 ${esc(s ? s.name : "")}</div>
-          <button class="icon-btn" data-act="orders" title="${t("myOrders")}">📦</button>
-          <button class="icon-btn" data-act="cart" title="${t("cart")}">🛒<span class="dot" data-cart-dot hidden></span></button>
-        </div>
-        <div class="search"><span>🔎</span><input id="q" type="search" enterkeyhint="search" placeholder="${t("search")}" value="${esc(S.q)}">
-          <button class="clear" data-act="clearq" ${S.q ? "" : "hidden"}>×</button></div>
-        <div class="chips">${cats.map((c) => `<button class="chip ${S.cat === c.id ? "active" : ""}" data-act="cat" data-id="${c.id}">${esc(c.name)}</button>`).join("")}</div>
-      </div>
-      ${banner}
+      <header class="head">
+        <h1 class="brand-title">${esc(s ? s.name : "")}</h1>
+        <div class="hello">${esc(name ? t("hello", { name }) : t("welcome"))}</div>
+      </header>
+      <label class="search">${ic("search")}<input id="q" type="search" enterkeyhint="search" aria-label="${t("search")}" placeholder="${t("search")}" value="${esc(S.q)}">
+        <button type="button" class="clear" data-act="clearq" ${S.q ? "" : "hidden"} aria-label="${t("allBooks")}">${ic("x")}</button></label>
+      ${hero}
+      <div class="chips-bar"><div class="chips">${cats.map((c) => `<button class="chip ${S.cat === c.id ? "active" : ""}" aria-pressed="${S.cat === c.id}" data-act="cat" data-id="${c.id}">${esc(c.name)}</button>`).join("")}</div></div>
       <div id="grid">${gridHTML()}</div>`;
   }
 
@@ -267,22 +352,25 @@
     const b = S.byId.get(S.arg);
     if (!b) return `<div class="empty">${t("nothing")}</div>`;
     const cat = S.categories.find((c) => c.id === b.category_id);
+    const [c1] = palette(b);
+    const meta = [cat ? catName(cat) : "", b.pages ? `${b.pages} ${S.lang === "ru" ? "стр." : "bet"}` : "", b.language, b.cover_type].filter(Boolean);
     const specs = [
       [t("author"), b.author], [t("lang"), b.language], [t("pages"), b.pages], [t("cover"), b.cover_type],
     ].filter((r) => r[1]);
-    return `<div class="page">${backBar()}
-      <div class="book-hero">${coverHTML(b)}
-        <div>
-          ${cat ? `<div class="card-author">${esc(S.lang === "ru" ? cat.name_ru : cat.name_uz)}</div>` : ""}
-          <h1>${esc(b.title)}</h1>
-          <div class="author">${esc(b.author)}</div>
-          <div class="price">${money(b.price)}</div>
-          <div class="stock ${b.in_stock ? "ok" : "no"}">${b.in_stock ? "✓ " + t("inStock") : t("out")}</div>
-          <div data-action="${b.id}">${actionHTML(b)}</div>
-        </div>
+    return `<div class="page">
+      <div class="book-top" style="--c1:${c1}">${backBar("back")}${coverHTML(b)}</div>
+      <div class="book-info">
+        <h1>${esc(b.title)}</h1>
+        <div class="author">${esc(b.author)}</div>
+        ${meta.length ? `<div class="meta">${meta.map((m) => `<span>${esc(m)}</span>`).join("")}</div>` : ""}
       </div>
-      ${b.description ? `<div class="section"><h3>${t("about")}</h3><div class="desc">${esc(b.description)}</div></div>` : ""}
-      ${specs.length ? `<div class="section"><h3>${t("specs")}</h3><dl class="specs">${specs.map((r) => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl></div>` : ""}
+      <div class="buy">
+        <div><div class="price">${priceHTML(b.price)}</div>
+          <div class="stock ${b.in_stock ? "ok" : "no"}">${b.in_stock ? (b.stock <= 3 ? t("left", { n: b.stock }) : ic("check") + t("inStock")) : t("out")}</div></div>
+        ${actionSlot(b, "full")}
+      </div>
+      ${b.description ? `<div class="section"><h2>${t("about")}</h2><div class="desc">${esc(b.description)}</div></div>` : ""}
+      ${specs.length ? `<div class="section"><h2>${t("specs")}</h2><dl class="specs">${specs.map((r) => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl></div>` : ""}
     </div>`;
   }
 
@@ -291,7 +379,7 @@
     let free = "";
     if (S.form.delivery_type === "delivery" && s.free_delivery_from) {
       const pct = Math.min(100, Math.round((sum / s.free_delivery_from) * 100));
-      free = `<div class="free-note">${sum >= s.free_delivery_from ? t("freeOk") : t("freeLeft", { sum: money(s.free_delivery_from - sum) })}</div>
+      free = `<div class="free-note">${ic("truck")}${sum >= s.free_delivery_from ? t("freeOk") : t("freeLeft", { sum: money(s.free_delivery_from - sum) })}</div>
         <div class="progress"><div style="width:${pct}%"></div></div>`;
     }
     return `<div class="section">
@@ -304,16 +392,16 @@
 
   function viewCart() {
     const lines = cartLines();
-    if (!lines.length) return `<div class="page">${backBar()}<div class="empty"><div class="big">🛒</div><b>${t("empty")}</b><br>${t("emptyHint")}<br><br>
-      <button class="link-btn" data-act="home">${t("toCatalog")}</button></div></div>`;
-    return `<div class="page">${backBar()}<div class="title">${t("cart")}</div>
-      <div class="section" style="padding-top:2px;padding-bottom:2px">${lines.map((l) => `
+    if (!lines.length) return `<div class="page">${backBar()}<div class="empty"><div class="big">${ic("bag")}</div><b>${t("empty")}</b>${t("emptyHint")}<br>
+      <button class="btn" data-act="home">${ic("book")}${t("toCatalog")}</button></div></div>`;
+    return `<div class="page">${backBar()}<h1 class="title">${t("cart")}<small>${t("pcs", { n: cartCount() })}</small></h1>
+      <div class="section" style="padding-top:4px;padding-bottom:4px">${lines.map((l) => `
         <div class="line">
           <div data-act="open" data-id="${l.book.id}">${coverHTML(l.book)}</div>
-          <div class="info"><div class="card-title">${esc(l.book.title)}</div>
-            <div class="card-author">${money(l.book.price)}</div>
-            <div style="font-weight:700;margin-top:2px">${money(l.book.price * l.qty)}</div></div>
-          <div data-action="${l.book.id}">${actionHTML(l.book)}</div>
+          <div class="info"><button type="button" class="card-title" data-act="open" data-id="${l.book.id}">${esc(l.book.title)}</button>
+            <div class="card-author">${esc(l.book.author)}</div>
+            <span class="price">${priceHTML(l.book.price * l.qty)}</span></div>
+          ${actionSlot(l.book, "line")}
         </div>`).join("")}
       </div>${totalsHTML()}</div>`;
   }
@@ -321,49 +409,81 @@
   function viewCheckout() {
     const f = S.form, e = S.errors, s = S.shop || {};
     const canRequestPhone = inTelegram && tg.requestContact && tg.isVersionAtLeast && tg.isVersionAtLeast("6.9");
-    const seg = (name, options) => `<div class="segment">${options.map((o) =>
-      `<button type="button" class="${f[name] === o[0] ? "on" : ""}" data-act="seg" data-name="${name}" data-val="${o[0]}">${o[1]}</button>`).join("")}</div>`;
-    const payOpts = [["card", "💳 " + t("card")]].concat(s.cash_allowed ? [["cash", "💵 " + t("cash")]] : []);
-    return `<div class="page">${backBar()}<div class="title">${t("checkoutTitle")}</div>
+    const seg = (name, options) => `<div class="segment" role="group" aria-label="${t(name === "delivery_type" ? "how" : "pay")}">${options.map((o) =>
+      `<button type="button" class="${f[name] === o[0] ? "on" : ""}" aria-pressed="${f[name] === o[0]}" data-act="seg" data-name="${name}" data-val="${o[0]}">${o[1]}</button>`).join("")}</div>`;
+    const err = (key) => e[key] ? `<div class="err" id="err-${key}">${e[key]}</div>` : "";
+    const attrs = (key) => `id="f-${key}" data-f="${key}"${e[key] ? ` aria-invalid="true" aria-describedby="err-${key}"` : ""}`;
+    const payOpts = [["card", t("card")]].concat(s.cash_allowed ? [["cash", t("cash")]] : []);
+    return `<div class="page">${backBar()}<h1 class="title">${t("checkoutTitle")}</h1>
       <div class="section">
-        <div class="field"><label>${t("name")}</label><input data-f="full_name" autocomplete="name" value="${esc(f.full_name)}">${e.full_name ? `<div class="err">${e.full_name}</div>` : ""}</div>
-        <div class="field"><label>${t("phone")}</label><div class="row"><input data-f="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998 90 123 45 67" value="${esc(f.phone)}">
-          ${canRequestPhone ? `<button type="button" class="small-btn" data-act="reqphone">📱 ${t("sharePhone")}</button>` : ""}</div>${e.phone ? `<div class="err">${e.phone}</div>` : ""}</div>
+        <div class="field"><label for="f-full_name">${t("name")}</label><input ${attrs("full_name")} autocomplete="name" value="${esc(f.full_name)}">${err("full_name")}</div>
+        <div class="field"><label for="f-phone">${t("phone")}</label><div class="row"><input ${attrs("phone")} type="tel" inputmode="tel" autocomplete="tel" placeholder="+998 90 123 45 67" value="${esc(f.phone)}">
+          ${canRequestPhone ? `<button type="button" class="small-btn" data-act="reqphone">${ic("phone")}${t("sharePhone")}</button>` : ""}</div>${err("phone")}</div>
       </div>
       <div class="section">
-        <div class="field"><label>${t("how")}</label>${seg("delivery_type", [["delivery", "🚚 " + t("delivery")], ["pickup", "🏬 " + t("pickup")]])}
+        <div class="field"><div class="lab">${t("how")}</div>${seg("delivery_type", [["delivery", t("delivery")], ["pickup", t("pickup")]])}
           ${f.delivery_type === "delivery" && s.delivery_info ? `<div class="hint">${esc(s.delivery_info)}</div>` : ""}</div>
         ${f.delivery_type === "delivery"
-          ? `<div class="field"><label>${t("onMap")}</label>
-              <div class="map-wrap"><div id="map"></div><div class="map-pin">📍</div>
-                <button type="button" class="map-me" data-act="locate" title="${t("myLocation")}">➤</button></div>
+          ? `${savedHTML()}<div class="field"><div class="lab">${t("onMap")}</div>
+              <div class="map-wrap"><div id="map"></div><div class="map-pin">${PIN}</div>
+                <div class="map-acc" data-acc ${S.form.acc ? "" : "hidden"}>${S.form.acc ? t("accuracy", { m: S.form.acc }) : ""}</div>
+                <button type="button" class="map-me ${locating ? "busy" : ""}" data-act="locate" title="${t("myLocation")}" aria-label="${t("myLocation")}">${ic("locate")}</button></div>
               <div class="hint" data-geo>${esc(S.geoLabel || (f.lat != null ? "" : t("mapHint")))}</div></div>
-            <div class="field" style="margin-bottom:0"><label>${t("details")}</label><textarea data-f="address" placeholder="${t("detailsPh")}">${esc(f.address)}</textarea>${e.address ? `<div class="err">${e.address}</div>` : ""}</div>`
-          : `<div class="hint">📍 ${t("pickupAt")}: ${esc(s.pickup_address)}<br>🕘 ${t("hours")}: ${esc(s.working_hours)}</div>`}
+            <div class="field"><label for="f-address">${t("details")}</label><textarea ${attrs("address")} placeholder="${t("detailsPh")}">${esc(f.address)}</textarea>${err("address")}</div>`
+          : `<div class="hint with-i">${ic("pin")}<span>${t("pickupAt")}: ${esc(s.pickup_address)}</span></div><div class="hint with-i">${ic("clock")}<span>${t("hours")}: ${esc(s.working_hours)}</span></div>`}
       </div>
       <div class="section">
-        <div class="field"><label>${t("pay")}</label>${seg("payment_method", payOpts)}</div>
-        <div class="field" style="margin-bottom:0"><label>${t("note")}</label><input data-f="note" value="${esc(f.note)}"></div>
+        <div class="field"><div class="lab">${t("pay")}</div>${seg("payment_method", payOpts)}</div>
+        <div class="field"><label for="f-note">${t("note")}</label><input ${attrs("note")} value="${esc(f.note)}"></div>
       </div>
       ${totalsHTML()}</div>`;
+  }
+
+  // --- addresses of earlier orders (from /me) ---
+
+  function savedAddresses() { return (S.me && S.me.addresses) || []; }
+  // Which saved address the form holds now; -1 = a new one.
+  function savedIndex() {
+    const f = S.form;
+    return savedAddresses().findIndex((a) => a.text === f.address.trim() && (a.location
+      ? f.lat != null && Math.abs(a.location[0] - f.lat) < 1e-6 && Math.abs(a.location[1] - f.lon) < 1e-6 : f.lat == null));
+  }
+  function savedHTML() {
+    const list = savedAddresses(), on = savedIndex();
+    if (!list.length) return "";
+    const row = (i, text) => `<button type="button" class="addr ${on === i ? "on" : ""}" data-act="addr" data-id="${i}" aria-pressed="${on === i}"><i></i><span>${esc(text)}</span></button>`;
+    return `<div class="field"><div class="lab">${t("savedAddr")}</div><div class="addrs">${list.map((a, i) =>
+      row(i, a.text || `${t("mapPoint")} ${a.location.map((c) => c.toFixed(4)).join(", ")}`)).join("")}${row(-1, t("newAddr"))}</div></div>`;
+  }
+  function markSaved() {
+    const on = savedIndex();
+    document.querySelectorAll(".addr").forEach((el) => { el.classList.toggle("on", +el.dataset.id === on); el.setAttribute("aria-pressed", +el.dataset.id === on); });
+  }
+  function pickSaved(i) {
+    const a = savedAddresses()[i] || { text: "", location: null };
+    locateRun++; locating = false; clearTimeout(geoTimer); // a running GPS search must not move the chosen address
+    autoLocated = i >= 0; // a new address starts from the customer's position again
+    S.form.address = a.text; S.form.lat = a.location ? a.location[0] : null; S.form.lon = a.location ? a.location[1] : null; S.form.acc = null;
+    S.geoLabel = ""; delete S.errors.address;
+    saveForm(); haptic("light"); render();
   }
 
   function autoPayHTML(o) {
     const p = o.payment;
     if (p.status === "paid" || o.is_paid) {
-      return `<div class="section" style="text-align:center"><div style="font-size:40px">✅</div><b>${t("paidOk")}</b><div class="hint">${t("paidHint")}</div></div>`;
+      return `<div class="section state"><div class="big ok">${ic("check")}</div><b>${t("paidOk")}</b><div class="hint">${t("paidHint")}</div></div>`;
     }
     if (p.status === "cancel") {
-      return `<div class="section" style="text-align:center"><div style="font-size:36px">⌛</div><b>${t("expired")}</b><br><br>
-        <button class="add" data-act="repay" style="max-width:240px">🔄 ${t("repay")}</button></div>`;
+      return `<div class="section state"><div class="big">${ic("clock")}</div><b>${t("expired")}</b>
+        <button class="btn" data-act="repay">${t("repay")}</button></div>`;
     }
-    return `<div class="section card-pay"><h3>💳 ${t("payExact", { sum: money(p.amount) })}</h3>
-        <div class="card-num"><span>${esc(p.card_number)}</span><button class="small-btn" style="height:32px" data-act="copy" data-val="${esc(String(p.card_number).replace(/\s/g, ""))}">${t("copy")}</button></div>
-        <div class="sum-row" style="margin-top:8px"><b style="font-size:20px">${money(p.amount)}</b>
-          <button class="small-btn" style="height:32px" data-act="copy" data-val="${p.amount}">${t("copy")}</button></div>
-        ${p.amount !== o.total ? `<div class="err">⚠️ ${t("exactWarn")}</div>` : ""}
-        <div class="hint" style="margin-top:10px"><span class="spinner" style="display:inline-block;width:12px;height:12px;border-width:2px;vertical-align:-1px"></span>
-          <span data-countdown>${t("waiting", { time: countdown(p.expires_at) })}</span></div>
+    return `<div class="section card-pay"><h2>${t("payExact", { sum: money(p.amount) })}</h2>
+        <div class="bank-card"><div class="lbl">${t("card")}</div>
+          <div class="card-num"><span>${esc(p.card_number)}</span><button class="small-btn" data-act="copy" data-val="${esc(String(p.card_number).replace(/\s/g, ""))}">${t("copy")}</button></div></div>
+        <div class="amount-row"><b>${money(p.amount)}</b>
+          <button class="small-btn" data-act="copy" data-val="${p.amount}">${t("copy")}</button></div>
+        ${p.amount !== o.total ? `<div class="hint with-i warn">${ic("alert")}<span>${t("exactWarn")}</span></div>` : ""}
+        <div class="wait"><span class="spinner"></span><span data-countdown>${t("waiting", { time: countdown(p.expires_at) })}</span></div>
         <div class="hint">${t("autoHint")}</div></div>`;
   }
 
@@ -408,12 +528,13 @@
   function viewDone() {
     const o = S.lastOrder;
     if (!o) return "";
-    const card = o.payment ? autoPayHTML(o) : o.card ?`<div class="section card-pay"><h3>💳 ${t("payCard", { sum: money(o.total) })}</h3>
-        <div class="card-num"><span>${esc(o.card.number)}</span><button class="small-btn" style="height:32px" data-act="copy" data-val="${esc(o.card.number.replace(/\s/g, ""))}">${t("copy")}</button></div>
-        <div class="card-author">${esc(o.card.holder)}</div>
-        <div class="hint" style="margin-top:10px">🧾 ${t("sendReceipt")}</div></div>`
-      : `<div class="section">${t("cashNote")}</div>`;
-    return `<div class="page"><div class="done"><div class="big">🎉</div><h2>${t("thanks")}</h2><div>${t("orderNo", { id: o.id })}</div></div>
+    const card = o.payment ? autoPayHTML(o) : o.card ? `<div class="section card-pay"><h2>${t("payCard", { sum: money(o.total) })}</h2>
+        <div class="bank-card"><div class="lbl">${t("card")}</div>
+          <div class="card-num"><span>${esc(o.card.number)}</span><button class="small-btn" data-act="copy" data-val="${esc(o.card.number.replace(/\s/g, ""))}">${t("copy")}</button></div>
+          <div class="lbl" style="opacity:.85">${esc(o.card.holder)}</div></div>
+        <div class="hint with-i">${ic("receipt")}<span>${t("sendReceipt")}</span></div></div>`
+      : `<div class="section with-i">${ic("cash")}<span>${t("cashNote")}</span></div>`;
+    return `<div class="page"><div class="done"><div class="ok">${ic("check")}</div><h1>${t("thanks")}</h1><p>${t("orderNo", { id: o.id })}</p></div>
       ${card}
       <div class="section">${o.items.map((i) => `<div class="sum-row"><span>${esc(i.title)} × ${i.quantity}</span><span>${money(i.price * i.quantity)}</span></div>`).join("")}
         <div class="sum-row total"><span>${t("total")}</span><span>${money(o.total)}</span></div></div></div>`;
@@ -422,22 +543,62 @@
   function viewOrders() {
     const list = (S.me && S.me.orders) || null;
     let body;
-    if (!list) body = `<div class="loading"><div class="spinner"></div></div>`;
-    else if (!list.length) body = `<div class="empty"><div class="big">📦</div>${t("noOrders")}</div>`;
+    if (S.me === false) {
+      body = `<div class="empty"><div class="big">${ic("alert")}</div><b>${t(S.meStatus === 401 ? "openInTg" : "networkErr")}</b>
+        ${S.meStatus === 401 ? "" : `<button class="btn" data-act="retryme">${t("retry")}</button>`}</div>`;
+    } else if (!list) body = `<div class="loading"><div class="spinner"></div></div>`;
+    else if (!list.length) body = `<div class="empty"><div class="big">${ic("box")}</div><b>${t("noOrders")}</b>
+      <button class="btn" data-act="home">${ic("book")}${t("toCatalog")}</button></div>`;
     else body = list.map((o) => `<div class="order">
-        <div class="order-head"><span>#${o.id}</span><span>${esc(S.lang === "ru" ? o.status_label_ru : o.status_label)}</span></div>
-        <div class="order-items">${o.items.map((i) => `${esc(i.title)} × ${i.quantity}`).join(", ")}</div>
-        <div class="sum-row" style="margin-top:6px"><span class="card-author">${new Date(o.created_at + "Z").toLocaleDateString()}</span>
-          <b>${money(o.total)}${o.is_paid ? " · ✓ " + t("paid") : ""}</b></div></div>`).join("");
-    return `<div class="page">${backBar()}<div class="title">${t("myOrders")}</div>${body}</div>`;
+        <div class="order-head"><b>#${o.id}</b><span class="pill st-${esc(o.status)}">${esc((S.lang === "ru" ? o.status_label_ru : o.status_label).replace(/^[^\p{L}]+/u, ""))}</span></div>
+        <div class="order-items">${o.items.map((it) => `${esc(it.title)} × ${it.quantity}`).join(", ")}</div>
+        <div class="order-foot"><span>${new Date(o.created_at + "Z").toLocaleDateString("ru-RU")}${o.is_paid ? ` · <span class="paid-tag">${ic("check")}${t("paid")}</span>` : ""}</span>
+          <b>${money(o.total)}</b></div>
+        ${canPay(o) ? `<button class="btn" data-act="payorder" data-id="${o.id}">${t("payNow")}</button>` : ""}</div>`).join("");
+    return `<div class="page">${backBar()}<h1 class="title">${t("myOrders")}</h1>${body}</div>`;
+  }
+
+  function canPay(o) {
+    return !!(S.shop && S.shop.auto_pay) && o.payment_method === "card" && !o.is_paid && o.status === "new";
+  }
+
+  // Unpaid card order from "my orders": reuse a live reservation, otherwise ask for a fresh one.
+  async function payOrder(id) {
+    const o = ((S.me && S.me.orders) || []).find((x) => x.id === id);
+    if (!o) return;
+    const live = o.payment && o.payment.status === "pending" && o.payment.expires_at && Date.parse(o.payment.expires_at) > Date.now();
+    try {
+      const fresh = live ? o : await api("/orders/" + id + "/repay", { method: "POST" });
+      Object.assign(o, fresh);
+      S.lastOrder = o; go("done"); watchPayment();
+    } catch (err) { toast(err.message || t("networkErr")); }
   }
 
   const VIEWS = { list: viewList, book: viewBook, cart: viewCart, checkout: viewCheckout, done: viewDone, orders: viewOrders };
 
+  let shownView = "";
   function render() {
-    $app.innerHTML = VIEWS[S.view]();
+    const view = S.view + ":" + S.arg;
+    $app.classList.toggle("enter", view !== shownView);
+    shownView = view;
+    keepFocus(() => { $app.innerHTML = VIEWS[S.view](); });
     syncChrome();
     if (S.view === "checkout" && S.form.delivery_type === "delivery") mountMap();
+  }
+
+  // The pressed button is redrawn with its block; give keyboard focus to its replacement.
+  function keepFocus(update) {
+    const el = document.activeElement, d = (el && el.dataset) || {};
+    update();
+    if (!d.act || el.isConnected) return;
+    const same = [...$app.querySelectorAll("button:not(:disabled)")].filter((b) => b.dataset.id === d.id && b.dataset.val === d.val);
+    const next = same.find((b) => b.dataset.act === d.act) || (d.id && same[0]);
+    if (next) next.focus({ preventScroll: true });
+  }
+
+  function refreshGrid() {
+    document.getElementById("grid").innerHTML = gridHTML();
+    const clear = document.querySelector('[data-act="clearq"]'); if (clear) clear.hidden = !S.q;
   }
 
   // --- delivery map (Leaflet + OpenStreetMap; the pin stays in the centre, the map moves under it) ---
@@ -460,74 +621,166 @@
     return leafletLoading;
   }
 
+  let accCircle = null, autoLocated = false;
+
   async function mountMap() {
     try { await loadLeaflet(); } catch (_) { return; } // no map: the address text field still works
     const el = document.getElementById("map");
     if (!el || el._leaflet_id) return;
-    if (map) { map.remove(); map = null; }
+    if (map) { map.remove(); map = null; accCircle = null; }
     const has = S.form.lat != null;
     map = L.map(el, { zoomControl: false, attributionControl: true }).setView(has ? [S.form.lat, S.form.lon] : TASHKENT, has ? 17 : 12);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
-    map.on("dragstart", () => { map._userMoved = true; });
+    map.on("dragstart", () => { map._userMoved = true; map._dragged = true; });
     map.on("dragend zoomend", pickCenter); // only after the user has moved the map, so the default view is no "address"
-    if (has && !S.geoLabel) reverseGeocode(S.form.lat, S.form.lon);
+    if (has) { drawAccuracy(); if (!S.geoLabel) reverseGeocode(S.form.lat, S.form.lon); }
+    maybeAutoLocate();
+  }
+
+  // Put the pin on the customer's current position by itself, once, when there is no point yet
+  // (a point saved from an earlier order is kept). Waits for /me so that saved point can arrive first.
+  function maybeAutoLocate() {
+    if (autoLocated || S.me === null || S.form.lat != null || savedIndex() >= 0) return;
+    if (S.view !== "checkout" || S.form.delivery_type !== "delivery" || !document.getElementById("map")) return;
+    autoLocated = true;
+    locate(true);
   }
 
   function pickCenter() {
-    if (!map || !map._userMoved) return;
+    if (!map || !map._userMoved || locating) return;
     const c = map.getCenter();
+    if (S.form.lat != null && Math.abs(c.lat - S.form.lat) < 1e-6 && Math.abs(c.lng - S.form.lon) < 1e-6) return;
+    if (map._dragged) S.form.acc = null; // the customer placed the pin by hand: that is the exact point
     setPoint(c.lat, c.lng, false);
   }
 
-  function setPoint(lat, lon, moveMap) {
+  function clearError(key) {
+    delete S.errors[key];
+    const err = document.getElementById("err-" + key), input = document.getElementById("f-" + key);
+    if (err) err.remove();
+    if (input) { input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); }
+  }
+
+  function setPoint(lat, lon, moveMap, accuracy) {
     S.form.lat = +lat.toFixed(6); S.form.lon = +lon.toFixed(6);
-    if (S.errors.address) { delete S.errors.address; const err = document.querySelector("textarea[data-f=address] + .err"); if (err) err.remove(); }
-    if (moveMap && map) { map._userMoved = true; map.setView([lat, lon], 17); }
+    if (accuracy !== undefined) S.form.acc = accuracy ? Math.round(accuracy) : null;
+    if (S.errors.address) { clearError("address"); }
+    if (moveMap && map) {
+      map._userMoved = true; map._dragged = false;
+      // zoom so the whole uncertainty fits: a precise GPS fix lands on the house, a rough one shows the area
+      const zoom = !S.form.acc || S.form.acc <= 40 ? 18 : S.form.acc <= 150 ? 17 : S.form.acc <= 600 ? 15 : 14;
+      map.setView([S.form.lat, S.form.lon], zoom);
+    }
+    drawAccuracy(); markSaved();
     saveForm(); haptic("light");
     clearTimeout(geoTimer); geoTimer = setTimeout(() => reverseGeocode(S.form.lat, S.form.lon), 500);
   }
 
+  function drawAccuracy() {
+    const badge = document.querySelector("[data-acc]");
+    if (badge) { badge.hidden = !S.form.acc; badge.textContent = S.form.acc ? t("accuracy", { m: S.form.acc }) : ""; }
+    if (!map || !window.L) return;
+    if (accCircle) { accCircle.remove(); accCircle = null; }
+    if (S.form.acc && S.form.lat != null) {
+      accCircle = L.circle([S.form.lat, S.form.lon], { radius: S.form.acc, color: "#a3312c", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
+    }
+  }
+
   async function reverseGeocode(lat, lon) {
     const label = document.querySelector("[data-geo]");
+    let found = "";
     try {
       const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${lat}&lon=${lon}&accept-language=${S.lang === "ru" ? "ru" : "uz"}`;
       const data = await (await fetch(url)).json();
       const a = data.address || {};
       const parts = [[a.road, a.house_number].filter(Boolean).join(" "), a.neighbourhood || a.suburb || a.quarter, a.city || a.town || a.village || a.county];
-      S.geoLabel = parts.filter(Boolean).join(", ") || data.display_name || "";
-    } catch (_) {
-      S.geoLabel = "";
-    }
-    if (S.form.lat === lat && label && document.body.contains(label)) label.textContent = "📍 " + (S.geoLabel || `${lat}, ${lon}`);
+      found = parts.filter(Boolean).join(", ") || data.display_name || "";
+    } catch (_) { /* no street name: the coordinates are shown */ }
+    if (S.form.lat !== lat || S.form.lon !== lon) return; // another point was chosen meanwhile
+    S.geoLabel = found;
+    if (label && document.body.contains(label)) label.textContent = S.geoLabel || `${lat}, ${lon}`;
   }
 
-  function locate() {
-    toast(t("locating"));
-    const fromBrowser = () => {
-      if (!navigator.geolocation) { toast(t("locErr")); return; }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => setPoint(pos.coords.latitude, pos.coords.longitude, true),
-        (err) => toast(err && err.code === 1 ? t("locDenied") : t("locErr")),
-        { enableHighAccuracy: true, timeout: 10000 });
+  const GOOD_ACCURACY = 30;   // metres: stop refining once the fix is this good
+  const WATCH_MS = 12000;     // keep listening this long for a better GPS fix
+  let locating = false, locateRun = 0;
+
+  function setLocating(on) {
+    locating = on;
+    const btn = document.querySelector('[data-act="locate"]');
+    if (btn) btn.classList.toggle("busy", on);
+  }
+
+  // silent = automatic attempt when the map opens: no error toasts, never opens settings.
+  function locate(silent) {
+    if (locating) return;
+    const run = ++locateRun;
+    setLocating(true);
+    if (!silent) toast(t("locating"));
+    let best = null;
+    const accept = (lat, lon, acc) => {
+      if (run !== locateRun) return false;
+      if (best && acc && best.acc && acc >= best.acc) return false; // only ever move to a more precise fix
+      best = { lat, lon, acc: acc || null };
+      setPoint(lat, lon, true, best.acc);
+      return true;
     };
+    const finish = (errKey) => {
+      if (run !== locateRun) return;
+      setLocating(false);
+      if (best) {
+        if (best.acc && best.acc > 100) toast(t("lowAcc", { m: Math.round(best.acc) }));
+      } else if (!silent && errKey) toast(t(errKey));
+    };
+
+    // Browser / WebView GPS: the first fix is often a rough Wi-Fi or cell estimate, so keep watching and
+    // take better fixes as they come, until one is precise enough or the time is up.
+    const fromBrowser = () => {
+      if (!navigator.geolocation) { finish("locErr"); return; }
+      let watchId = null, timer = null;
+      const stop = (errKey) => {
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        clearTimeout(timer); watchId = null; finish(errKey);
+      };
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          accept(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+          if (pos.coords.accuracy && pos.coords.accuracy <= GOOD_ACCURACY) stop();
+        },
+        (err) => { if (!best || (err && err.code === 1)) stop(err && err.code === 1 ? "locDenied" : "locErr"); },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: WATCH_MS });
+      timer = setTimeout(() => stop(best ? null : "locErr"), WATCH_MS + 500);
+    };
+
     const lm = tg && tg.LocationManager;
     if (!lm || !tg.isVersionAtLeast || !tg.isVersionAtLeast("8.0")) { fromBrowser(); return; }
-    // Telegram's own location request (Bot API 8.0+): the same permission as sending a location in a chat
-    lm.init(() => {
+    // Telegram's own location request (Bot API 8.0+): the device GPS, same permission as sending a location in a chat
+    const fromTelegram = () => {
       if (!lm.isLocationAvailable) { fromBrowser(); return; }
+      if (silent && lm.isAccessRequested && !lm.isAccessGranted) { finish(); return; } // refused before: do not nag
       lm.getLocation((loc) => {
-        if (loc && loc.latitude != null) { setPoint(loc.latitude, loc.longitude, true); return; }
-        if (lm.isAccessRequested && !lm.isAccessGranted) { toast(t("locDenied")); try { lm.openSettings(); } catch (_) { /* old client */ } }
-        else toast(t("locErr"));
+        if (loc && loc.latitude != null) {
+          accept(loc.latitude, loc.longitude, loc.horizontal_accuracy);
+          // a rough answer from Telegram: try the WebView GPS for a sharper one
+          if (loc.horizontal_accuracy && loc.horizontal_accuracy > GOOD_ACCURACY && navigator.geolocation) fromBrowser();
+          else finish();
+          return;
+        }
+        if (lm.isAccessRequested && !lm.isAccessGranted) {
+          finish(silent ? null : "locDenied");
+          if (!silent) { try { lm.openSettings(); } catch (_) { /* old client */ } }
+        } else fromBrowser();
       });
-    });
+    };
+    // init() only calls back the first time; after that the manager is ready to use directly
+    if (lm.isInited) fromTelegram(); else lm.init(fromTelegram);
   }
 
   // Update only the add/stepper blocks so search focus and scroll position stay put.
   function refreshActions(id) {
     const b = S.byId.get(id);
-    document.querySelectorAll(`[data-action="${id}"]`).forEach((el) => { el.innerHTML = actionHTML(b); });
     if (S.view === "cart") { render(); return; }
+    keepFocus(() => document.querySelectorAll(`[data-action="${id}"]`).forEach((el) => { el.innerHTML = actionHTML(b, el.dataset.v); }));
     syncChrome();
   }
 
@@ -545,20 +798,25 @@
 
   async function submitOrder() {
     if (S.sending) return;
-    if (!validate()) { haptic("error"); render(); return; }
+    if (!validate()) {
+      haptic("error"); render();
+      const bad = $app.querySelector("[aria-invalid]"); // the order button is far below the field
+      bad.focus({ preventScroll: true }); bad.scrollIntoView({ block: "center" });
+      return;
+    }
     if (!inTelegram && S.me === false) { toast(t("openInTg")); return; }
     S.sending = true; syncChrome();
     const payload = Object.assign({}, S.form, { items: cartLines().map((l) => ({ book_id: l.book.id, quantity: l.qty })) });
-    delete payload.lat; delete payload.lon;
+    delete payload.lat; delete payload.lon; delete payload.acc;
     if (S.form.delivery_type === "delivery" && S.form.lat != null) {
       payload.latitude = S.form.lat; payload.longitude = S.form.lon;
       // the street name from the map helps the courier when no details were typed
-      if (!payload.address.trim() && S.geoLabel) payload.address = S.geoLabel;
+      if (!payload.address.trim() && S.geoLabel) payload.address = S.form.address = S.geoLabel;
     }
     try {
       const order = await api("/orders", { method: "POST", body: JSON.stringify(payload) });
       S.lastOrder = order; S.cart = {}; save(); saveForm(); S.form.note = "";
-      if (S.me && S.me.orders) S.me.orders.unshift(order);
+      loadMe(); // order list and saved addresses
       haptic("success");
       S.stack = []; S.view = "done"; S.sending = false; render(); window.scrollTo(0, 0); watchPayment();
       loadCatalog(); // refresh stock numbers
@@ -579,15 +837,29 @@
       case "inc": setQty(id, qty(id) + 1); if (qty(id) === 1) toast(t("added")); refreshActions(id); break;
       case "dec": setQty(id, qty(id) - 1); refreshActions(id); break;
       case "open": go("book", id); break;
-      case "cart": go("cart"); break;
-      case "orders": go("orders"); loadMe(); break;
+      case "cart": openTab("cart"); break;
+      case "orders": openTab("orders"); break;
       case "home": home(); break;
       case "back": back(); break;
-      case "repay": repay(); break;
+      case "repay": el.disabled = true; repay().finally(() => { el.disabled = false; }); break;
       case "locate": locate(); break;
-      case "cat": S.cat = id; haptic("light"); render(); break;
-      case "clearq": S.q = ""; render(); break;
-      case "seg": S.form[el.dataset.name] = el.dataset.val; haptic("light"); render(); break;
+      case "addr": pickSaved(id); break;
+      case "payorder": el.disabled = true; payOrder(id).finally(() => { el.disabled = false; }); break;
+      case "cat":
+        S.cat = id; haptic("light"); refreshGrid(); // the chip row is not redrawn, so it keeps its scroll position
+        document.querySelectorAll(".chip").forEach((c) => { c.classList.toggle("active", c === el); c.setAttribute("aria-pressed", c === el); });
+        el.scrollIntoView({ block: "nearest", inline: "center" });
+        break;
+      case "clearq": { S.q = ""; const q = document.getElementById("q"); q.value = ""; refreshGrid(); q.focus(); break; }
+      case "showall": S.q = ""; S.cat = 0; render(); break;
+      case "retryme": S.me = null; render(); loadMe(); break;
+      case "reload": location.reload(); break;
+      case "seg":
+        S.form[el.dataset.name] = el.dataset.val; haptic("light"); saveForm();
+        if (el.dataset.name === "delivery_type") { render(); break; }
+        // payment: nothing else depends on it, and a full redraw would reload the map
+        el.parentElement.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b === el); b.setAttribute("aria-pressed", b === el); });
+        break;
       case "copy":
         (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.val) : Promise.reject()).then(() => toast(t("copied")), () => {});
         haptic("light"); break;
@@ -604,17 +876,27 @@
     const el = ev.target;
     if (el.id === "q") {
       S.q = el.value;
-      document.getElementById("grid").innerHTML = gridHTML();
-      const clear = document.querySelector('[data-act="clearq"]'); if (clear) clear.hidden = !S.q;
+      refreshGrid();
     } else if (el.dataset.f) {
       S.form[el.dataset.f] = el.value;
-      if (S.errors[el.dataset.f]) { delete S.errors[el.dataset.f]; const err = el.parentElement.querySelector(".err") || el.closest(".field").querySelector(".err"); if (err) err.remove(); }
+      if (el.dataset.f === "address") markSaved();
+      if (S.errors[el.dataset.f]) clearError(el.dataset.f);
     }
   });
   $app.addEventListener("change", (ev) => { if (ev.target.dataset.f) saveForm(); });
   $app.addEventListener("keydown", (ev) => { if (ev.target.id === "q" && ev.key === "Enter") ev.target.blur(); });
 
+  // a soft shadow under the category bar once it sticks to the top
+  window.addEventListener("scroll", () => {
+    const bar = document.querySelector(".chips-bar");
+    if (bar) bar.classList.toggle("stuck", bar.getBoundingClientRect().top <= 0 && window.scrollY > 0);
+  }, { passive: true });
+
   $fallback.addEventListener("click", onMain);
+  $tabbar.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-tab]");
+    if (b) openTab(b.dataset.tab);
+  });
 
   // --- boot -----------------------------------------------------------------------------
 
@@ -634,19 +916,39 @@
       if (langChanged) { S.lang = S.me.language; document.documentElement.lang = S.lang; }
       if (!S.form.full_name) S.form.full_name = S.me.full_name || "";
       if (!S.form.phone) S.form.phone = S.me.phone || "";
-      if (!S.form.address) S.form.address = S.me.address || "";
-      if (S.form.lat == null && S.me.location) { S.form.lat = S.me.location[0]; S.form.lon = S.me.location[1]; }
+      // address and point only together: text of one address with the pin of another would mislead the courier
+      const blank = !S.form.address && S.form.lat == null;
+      if (blank) S.form.address = S.me.address || "";
+      if (blank && S.me.location) {
+        S.form.lat = S.me.location[0]; S.form.lon = S.me.location[1]; S.form.acc = null;
+        if (map && !map._userMoved && S.view === "checkout") { map.setView([S.form.lat, S.form.lon], 17); reverseGeocode(S.form.lat, S.form.lon); }
+      }
       if (S.view === "orders" || (langChanged && S.shop && S.view !== "checkout")) render();
-    } catch (_) {
-      S.me = false;
-      if (S.view === "orders") { S.me = { orders: [] }; render(); S.me = false; }
+    } catch (err) {
+      S.meStatus = err.status;
+      if (!S.me) S.me = false; // a failed refresh keeps what was loaded before
+      if (S.view === "orders") render();
     }
+    maybeAutoLocate();
   }
+
+  // Own paper / dark-library palette, light or dark as Telegram is; Telegram's bars are painted to match.
+  function applyTheme() {
+    const dark = inTelegram ? tg.colorScheme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    if (!inTelegram) return;
+    const css = getComputedStyle(document.documentElement), color = (name) => css.getPropertyValue(name).trim();
+    for (const set of ["setHeaderColor", "setBackgroundColor", "setBottomBarColor"]) {
+      try { tg[set](color("--bg")); } catch (_) { /* old client */ }
+    }
+    try { tg.MainButton.setParams({ color: color("--brand"), text_color: color("--on-brand") }); } catch (_) { /* old client */ }
+  }
+  applyTheme();
 
   if (tg) {
     tg.ready();
     tg.expand();
-    try { tg.setHeaderColor("secondary_bg_color"); tg.setBackgroundColor("secondary_bg_color"); } catch (_) { /* old client */ }
+    tg.onEvent("themeChanged", applyTheme);
     if (tg.MainButton) tg.MainButton.onClick(onMain);
     if (tg.BackButton) tg.BackButton.onClick(back);
     if (tg.enableClosingConfirmation && cartCount()) tg.enableClosingConfirmation();
@@ -656,6 +958,6 @@
 
   loadMe();
   loadCatalog().catch(() => {
-    $app.innerHTML = `<div class="empty"><div class="big">⚠️</div>${t("networkErr")}<br><br><button class="link-btn" onclick="location.reload()">↻</button></div>`;
+    $app.innerHTML = `<div class="empty"><div class="big">${ic("alert")}</div><b>${t("networkErr")}</b><button class="btn" data-act="reload">${t("retry")}</button></div>`;
   });
 })();

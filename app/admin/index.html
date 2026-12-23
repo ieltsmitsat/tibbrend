@@ -70,7 +70,7 @@ const TABS = [["dash","Bosh sahifa"],["orders","Buyurtmalar"],["books","Kitoblar
 const ST = {new:"🆕 Yangi",confirmed:"✅ Tasdiqlangan",shipped:"🚚 Yo'lda",delivered:"📦 Yetkazildi",cancelled:"❌ Bekor"};
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => (Number(n)||0).toLocaleString("ru-RU").replace(/,/g," ") + " so'm";
-let tab = "dash", chatTimer = null;
+let tab = "dash", chatTimer = null, ordersTimer = null, badgeTimer = null;
 
 async function api(path, opts = {}) {
   const r = await fetch(API + path, { ...opts, headers: { "Content-Type":"application/json", Authorization:"Bearer " + token, ...(opts.headers||{}) } });
@@ -83,16 +83,22 @@ async function login() {
   if (!r.ok) { lerr.textContent = "Login yoki parol noto'g'ri"; return; }
   token = (await r.json()).token; localStorage.setItem("kt", token); start();
 }
-function logout() { token = ""; localStorage.removeItem("kt"); document.getElementById("app").hidden = true; document.getElementById("login").hidden = false; }
+function logout() { clearInterval(ordersTimer); clearInterval(badgeTimer); clearInterval(chatTimer); token = ""; localStorage.removeItem("kt"); document.getElementById("app").hidden = true; document.getElementById("login").hidden = false; }
 function start() {
   document.getElementById("login").hidden = true; document.getElementById("app").hidden = false;
   nav.innerHTML = TABS.map(([k,v]) => `<button data-k="${k}" onclick="go('${k}')">${v}</button>`).join("");
   go(tab);
+  clearInterval(badgeTimer); newOrdersBadge(); badgeTimer = setInterval(newOrdersBadge, 20000);
 }
-function go(k) {
-  tab = k; clearInterval(chatTimer);
+async function go(k) {
+  tab = k; clearInterval(chatTimer); clearInterval(ordersTimer);
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
-  ({dash, orders, books, cats, chats, settings})[k]();
+  try { await ({dash, orders, books, cats, chats, settings})[k](); }
+  catch (e) {
+    // never leave an empty screen: say what happened and offer a retry
+    if (e.message !== "401" && tab === k) view.innerHTML = `<div class="card" style="color:var(--warn)">⚠️ Ma'lumot yuklanmadi: ${esc(e.message === "Failed to fetch" ? "server bilan aloqa yo'q" : e.message)}
+      <div class="row" style="margin-top:8px"><button class="btn" onclick="go('${k}')">Qayta urinish</button></div></div>`;
+  }
 }
 function modal(html) { document.getElementById("modal").innerHTML = html ? `<div class="modal" onclick="if(event.target===this)modal('')"><div class="card">${html}</div></div>` : ""; }
 
@@ -110,20 +116,138 @@ async function dash() {
 }
 
 // ---- orders
-async function orders(filter = "") {
-  const list = await api("/admin/orders" + (filter ? "?status_filter=" + filter : ""));
-  view.innerHTML = `<div class="row" style="margin-bottom:12px"><select onchange="orders(this.value)" style="width:auto">
-    <option value="">Barchasi</option>${Object.entries(ST).map(([k,v]) => `<option value="${k}" ${k===filter?"selected":""}>${v}</option>`).join("")}</select></div>
-  <div class="card"><table><tr><th>#</th><th>Mijoz</th><th>Kitoblar</th><th>Yetkazish</th><th>Summa</th><th>Holat</th></tr>
-  ${list.map(o => `<tr><td>${o.id}<br><span class="muted">${o.channel === "instagram" ? "📸" : "✈️"} ${o.created_at.slice(0,16).replace("T"," ")}</span></td>
-    <td>${esc(o.full_name)}<br><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></td>
-    <td>${o.items.map(i => `${esc(i.title)} × ${i.quantity}`).join("<br>")}</td>
-    <td>${o.delivery_type === "pickup" ? "🏬 Olib ketish" : "🚚 " + esc(o.address)}</td>
-    <td>${money(o.total)}<br><span class="muted">${o.payment_method === "cash" ? "💵 naqd" : "💳 karta"} ${o.is_paid ? "✔️" : ""} ${o.has_receipt ? (o.receipt ? `<a href="${esc(o.receipt)}" target=_blank>chek</a>` : "🧾 chek (Telegram)") : ""}</span></td>
-    <td><select onchange="setStatus(${o.id}, this.value)">${Object.entries(ST).map(([k,v]) => `<option value="${k}" ${k===o.status?"selected":""}>${v}</option>`).join("")}</select></td></tr>`).join("")}
-  </table>${list.length ? "" : "<p class=muted>Buyurtma yo'q</p>"}</div>`;
+// Shows every field the bot / Mini App stored, refreshes itself, and never drops orders silently.
+const PAGE = 500;
+const PAY_ST = {pending:"⏳ to'lov kutilmoqda", paid:"✅ TolovAPI: to'landi", cancel:"⌛ to'lov muddati o'tgan"};
+let O = {filter:"", q:"", list:[], total:0, seen:null, at:null, err:""};
+const dt = s => s ? new Date(s.endsWith("Z") ? s : s + "Z").toLocaleString("ru-RU", {day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
+const nl = s => esc(s).replace(/\n/g, "<br>");
+const mapUrl = l => `https://maps.google.com/?q=${l.lat},${l.lon}`;
+function tgLink(c) {
+  if (!c) return "";
+  if (c.platform === "instagram") return c.username ? `<a href="https://instagram.com/${esc(c.username)}" target=_blank>📸 @${esc(c.username)}</a>` : "📸 Instagram";
+  if (c.username) return `<a href="https://t.me/${esc(c.username)}" target=_blank>✈️ @${esc(c.username)}</a>`;
+  return c.telegram_id ? `<a href="tg://user?id=${c.telegram_id}">✈️ ID ${c.telegram_id}</a>` : "";
 }
-async function setStatus(id, status) { await api(`/admin/orders/${id}/status`, {method:"POST", body: JSON.stringify({status})}); }
+function payCell(o) {
+  const p = o.payment;
+  return `${o.payment_method === "cash" ? "💵 Naqd" : "💳 Karta"} ${o.is_paid ? '<span class="pill">to\'langan</span>' : '<span class="pill" style="background:#fde9d9;color:var(--warn)">to\'lanmagan</span>'}
+    ${p ? `<br><span class="muted">${PAY_ST[p.status] || esc(p.status)}${p.amount !== o.total ? " · " + money(p.amount) : ""}</span>` : ""}
+    ${o.has_receipt ? "<br>" + (o.receipt ? `<a href="${esc(o.receipt)}" target=_blank>🧾 chek</a>` : '<span class="muted">🧾 chek (Telegram guruhda)</span>') : ""}`;
+}
+function deliveryCell(o) {
+  if (o.delivery_type === "pickup") return "🏬 Olib ketish";
+  return `🚚 ${nl(o.address_text) || '<span class="muted">manzil yozilmagan</span>'}${o.location ? `<br><a href="${mapUrl(o.location)}" target=_blank>📍 Xaritada ochish</a>` : ""}`;
+}
+function statusSelect(o) {
+  return `<select onchange="setStatus(${o.id}, this.value, this)" style="width:auto">${Object.entries(ST).map(([k,v]) => `<option value="${k}" ${k===o.status?"selected":""}>${v}</option>`).join("")}</select>`;
+}
+function orderRow(o) {
+  const fresh = O.seen && !O.seen.has(o.id);
+  return `<tr style="${fresh ? "background:#fff7e0" : ""}"><td><b>#${o.id}</b>${fresh ? ' <span class="pill">yangi</span>' : ""}<br><span class="muted">${o.channel === "instagram" ? "📸" : "✈️"} ${dt(o.created_at)}</span></td>
+    <td>${esc(o.full_name) || '<span class="muted">—</span>'}<br><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>${tgLink(o.customer)}</td>
+    <td>${o.items.map(i => `${esc(i.title)} × ${i.quantity} <span class="muted">= ${money(i.sum)}</span>`).join("<br>")}</td>
+    <td>${deliveryCell(o)}</td>
+    <td>${o.note ? "📝 " + nl(o.note) : '<span class="muted">—</span>'}</td>
+    <td><b>${money(o.total)}</b><br><span class="muted">${money(o.items_total)} + ${o.delivery_price ? money(o.delivery_price) : "0"} yetk.</span><br>${payCell(o)}</td>
+    <td>${statusSelect(o)}<br><button class="btn ghost" style="margin-top:6px" onclick="orderDetail(${o.id})">Batafsil</button></td></tr>`;
+}
+function matches(o) {
+  const q = O.q.trim().toLowerCase();
+  if (!q) return true;
+  const c = o.customer || {};
+  return [String(o.id), "#" + o.id, o.full_name, o.phone, o.address, o.note, c.username, String(c.telegram_id || ""), ...o.items.map(i => i.title)]
+    .some(v => String(v || "").toLowerCase().includes(q));
+}
+function renderOrders() {
+  if (tab !== "orders") return;
+  const shown = O.list.filter(matches);
+  const focus = document.activeElement && document.activeElement.id === "oq";
+  view.innerHTML = `<div class="row" style="margin-bottom:12px">
+    <select onchange="O.filter=this.value; O.seen=null; loadOrders()" style="width:auto"><option value="">Barchasi</option>${Object.entries(ST).map(([k,v]) => `<option value="${k}" ${k===O.filter?"selected":""}>${v}</option>`).join("")}</select>
+    <input id="oq" placeholder="Qidirish: #raqam, ism, telefon, kitob, @username" value="${esc(O.q)}" oninput="O.q=this.value; renderOrders()" style="flex:1;min-width:220px">
+    <button class="btn ghost" onclick="loadOrders()">↻ Yangilash</button>
+    <span class="muted">Jami: ${O.total} ta${O.q ? ` · topildi: ${shown.length}` : ""} · ${O.at ? "yangilandi " + O.at.toLocaleTimeString("ru-RU") : ""}</span></div>
+  ${O.err ? `<div class="card" style="border-color:var(--warn);color:var(--warn)">⚠️ ${esc(O.err)} — ma'lumot avtomatik qayta so'raladi.</div>` : ""}
+  <div class="card" style="overflow-x:auto"><table><tr><th>#</th><th>Mijoz</th><th>Kitoblar</th><th>Yetkazish</th><th>Izoh</th><th>Summa / to'lov</th><th>Holat</th></tr>
+  ${shown.map(orderRow).join("")}
+  </table>${shown.length ? "" : "<p class=muted>Buyurtma yo'q</p>"}
+  ${O.list.length < O.total ? `<div class="row" style="margin-top:12px"><button class="btn ghost" onclick="loadOrders(true)">Yana yuklash (${O.total - O.list.length} ta qoldi)</button></div>` : ""}</div>`;
+  if (focus) { const i = document.getElementById("oq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+async function fetchOrders(offset, limit) {
+  const qs = new URLSearchParams({limit, offset}); if (O.filter) qs.set("status_filter", O.filter);
+  const r = await fetch(`${API}/admin/orders?${qs}`, {headers:{Authorization:"Bearer " + token}});
+  if (r.status === 401) { logout(); throw new Error("401"); }
+  if (!r.ok) throw new Error(`Server xatosi (${r.status})`);
+  return {list: await r.json(), total: Number(r.headers.get("X-Total-Count") || 0)};
+}
+async function loadOrders(more = false) {
+  try {
+    if (more) {
+      const d = await fetchOrders(O.list.length, PAGE);
+      const have = new Set(O.list.map(o => o.id));
+      O.list = O.list.concat(d.list.filter(o => !have.has(o.id))); O.total = d.total;
+    } else {
+      // reload everything already on screen, so status changes made in Telegram show up here too
+      const d = await fetchOrders(0, Math.max(PAGE, O.list.length));
+      if (O.seen === null) O.seen = new Set(d.list.map(o => o.id));
+      O.list = d.list; O.total = d.total;
+    }
+    O.err = ""; O.at = new Date();
+  } catch (e) {
+    if (e.message === "401") return;
+    O.err = e.message === "Failed to fetch" ? "Server bilan aloqa yo'q" : e.message;
+  }
+  // do not redraw under the admin's hand while a status list is open
+  if (!(document.activeElement && document.activeElement.tagName === "SELECT" && view.contains(document.activeElement))) renderOrders();
+}
+async function orders() {
+  O.list = []; O.total = 0; O.seen = null; O.err = "";
+  view.innerHTML = "<p class=muted>Yuklanmoqda…</p>";
+  await loadOrders();
+  clearInterval(ordersTimer);
+  if (tab === "orders") ordersTimer = setInterval(() => loadOrders(), 15000);
+}
+async function setStatus(id, status, el) {
+  try {
+    const o = await api(`/admin/orders/${id}/status`, {method:"POST", body: JSON.stringify({status})});
+    O.list = O.list.map(x => x.id === id ? o : x);
+    if (O.filter && o.status !== O.filter) { O.list = O.list.filter(x => x.id !== id); O.total = Math.max(0, O.total - 1); }
+  } catch (e) { /* api() already showed the error */ }
+  if (el) el.blur();
+  if (tab === "orders") renderOrders();
+  if (document.getElementById("od")) orderDetail(id);
+}
+async function orderDetail(id) {
+  const o = await api("/admin/orders/" + id); const c = o.customer || {};
+  const line = (k, v) => v ? `<tr><td class="muted" style="width:170px">${k}</td><td>${v}</td></tr>` : "";
+  modal(`<div id="od"><div class="row"><h3 style="margin:0">Buyurtma #${o.id}</h3><span style="flex:1"></span><button class="btn ghost" onclick="modal('')">✕</button></div>
+    <table style="margin-top:8px">
+    ${line("Holat", statusSelect(o))}
+    ${line("Kanal", o.channel === "instagram" ? "📸 Instagram" : "✈️ Telegram")}
+    ${line("Yaratilgan", dt(o.created_at))}${line("Oxirgi o'zgarish", dt(o.updated_at))}
+    ${line("Ism", esc(o.full_name))}${line("Telefon", `<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>`)}
+    ${line("Profil", tgLink(c))}${line("Profildagi ism", esc(c.full_name))}${line("Til", esc(c.language))}
+    ${line("Yetkazish", deliveryCell(o))}
+    ${line("To'liq manzil (asl matn)", o.delivery_type === "delivery" && o.location ? `<span class="muted">${nl(o.address)}</span>` : "")}
+    ${line("Izoh", nl(o.note))}
+    ${line("Kitoblar", o.items.map(i => `${esc(i.title)}${i.book_id ? ` <span class="muted">(ID ${i.book_id})</span>` : ""} — ${money(i.price)} × ${i.quantity} = <b>${money(i.sum)}</b>`).join("<br>"))}
+    ${line("Kitoblar summasi", money(o.items_total))}${line("Yetkazib berish", o.delivery_price ? money(o.delivery_price) : "bepul")}
+    ${line("Jami", `<b>${money(o.total)}</b>`)}
+    ${line("To'lov", payCell(o))}
+    ${o.payment ? line("TolovAPI", `${PAY_ST[o.payment.status] || esc(o.payment.status)} · ${money(o.payment.amount)} → ${esc(o.payment.card_number)}${o.payment.expires_at ? " · muddati " + dt(o.payment.expires_at) : ""}`) : ""}
+    </table>${c.id ? `<div class="row" style="margin-top:12px"><button class="btn ghost" onclick="modal(''); currentChat=${c.id}; go('chats')">💬 Mijoz bilan chat</button></div>` : ""}</div>`);
+}
+async function newOrdersBadge() {
+  try {
+    const r = await fetch(`${API}/admin/orders?limit=1&status_filter=new`, {headers:{Authorization:"Bearer " + token}});
+    if (!r.ok) return;
+    const n = Number(r.headers.get("X-Total-Count") || 0);
+    const b = document.querySelector('nav button[data-k="orders"]');
+    if (b) b.textContent = "Buyurtmalar" + (n ? ` (${n})` : "");
+  } catch (e) { /* offline: try again next time */ }
+}
 
 // ---- books
 let catCache = [];

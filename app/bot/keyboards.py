@@ -11,8 +11,9 @@ from aiogram.types import (
 
 from app.bot.texts import t
 from app.core.config import settings
-from app.db.models import Book, CartItem, Category
+from app.db.models import Book, CartItem, Category, Order
 from app.services.catalog import money
+from app.services.orders import address_text, find_location
 
 PAGE_SIZE = 8
 
@@ -138,6 +139,16 @@ def location_kb(lang: str) -> ReplyKeyboardMarkup:
         resize_keyboard=True,
         one_time_keyboard=True,
     )
+
+
+def saved_addresses_kb(saved: list[Order], lang: str) -> InlineKeyboardMarkup:
+    rows = []
+    for o in saved:
+        label = " ".join(address_text(o.address).split())
+        if not label:  # only a map point was sent
+            label = t("map_point", lang) + " {:.4f}, {:.4f}".format(*(find_location(o.address) or (0, 0)))
+        rows.append([InlineKeyboardButton(text=f"📍 {label[:50]}", callback_data=f"addr:{o.id}")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def delivery_kb(lang: str) -> InlineKeyboardMarkup:

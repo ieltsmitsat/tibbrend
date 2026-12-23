@@ -1,14 +1,17 @@
 """Start, language, catalog, search, cart, orders, contact."""
 
+from html import escape
+
 from aiogram import F, Router
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot import keyboards as kb
 from app.bot.texts import all_variants, t
+from app.core.config import settings
 from app.db.models import Book, Customer
 from app.services import catalog, orders, shop_settings
 from app.services.catalog import money
@@ -36,19 +39,21 @@ class SearchState(StatesGroup):
 
 
 def book_caption(book: Book, lang: str) -> str:
-    lines = [f"📖 {book.title}"]
+    """HTML caption laid out like a title page: title, author, a quote from the blurb, then the facts."""
+    uz = lang != "ru"
+    lines = [f"📖 <b>{escape(book.title)}</b>"]
     if book.author:
-        lines.append(f"✍️ {book.author}")
-    lines.append(f"💰 {money(book.price)}")
-    meta = [x for x in [book.language, f"{book.pages} bet" if book.pages else "", book.cover_type] if x]
+        lines.append(f"<i>{escape(book.author)}</i>")
+    if book.description:  # cut before escaping, so a tag or entity is never split (captions are limited to 1024)
+        text = book.description
+        lines.append(f"\n<blockquote>{escape(text[:400])}{'…' if len(text) > 400 else ''}</blockquote>")
+    pages = f"{book.pages} {'bet' if uz else 'стр.'}" if book.pages else ""
+    meta = [x for x in [book.language, pages, book.cover_type] if x]
     if meta:
-        lines.append("ℹ️ " + ", ".join(meta))
-    lines.append(("✅ Mavjud" if lang != "ru" else "✅ В наличии") if book.in_stock else t("out_of_stock", lang))
-    if book.description:
-        lines.append("")
-        lines.append(book.description)
-    caption = "\n".join(lines)
-    return caption[:1000] + ("…" if len(caption) > 1000 else "")
+        lines.append("\n" + escape(" · ".join(meta)))
+    stock = ("Javonda bor" if uz else "Есть на полке") if book.in_stock else t("out_of_stock", lang)
+    lines.append(f"\n<b>{money(book.price)}</b> · {stock}")
+    return "\n".join(lines)
 
 
 async def send_book_card(message: Message, book: Book, lang: str) -> None:
@@ -56,33 +61,71 @@ async def send_book_card(message: Message, book: Book, lang: str) -> None:
     markup = kb.book_kb(book, lang)
     if book.image_url:
         try:
-            await message.answer_photo(book.image_url, caption=caption, reply_markup=markup)
+            await message.answer_photo(book.image_url, caption=caption, reply_markup=markup, parse_mode="HTML")
             return
         except Exception:  # noqa: BLE001 - bad image URL should not break the card
             pass
-    await message.answer(caption, reply_markup=markup)
+    await message.answer(caption, reply_markup=markup, parse_mode="HTML")
 
 
 # --- start / language ----------------------------------------------------------------
 
 
+class Register(StatesGroup):
+    phone = State()
+
+
+async def send_welcome(message: Message, session: AsyncSession, lang: str) -> None:
+    cfg = await shop_settings.get_all(session)
+    welcome = t("welcome", lang, shop=escape(cfg["shop_name"]))
+    await message.answer(welcome, reply_markup=kb.main_menu(lang), parse_mode="HTML")
+    shop_kb = kb.open_shop_kb(lang)
+    if shop_kb is not None:
+        await message.answer(t("open_shop", lang), reply_markup=shop_kb)
+
+
+async def ask_registration_phone(message: Message, state: FSMContext, lang: str) -> None:
+    await state.set_state(Register.phone)
+    await message.answer(t("reg_phone", lang), reply_markup=kb.phone_kb(lang))
+
+
 @router.message(CommandStart())
-async def cmd_start(message: Message, state: FSMContext) -> None:
+async def cmd_start(message: Message, state: FSMContext, session: AsyncSession, customer: Customer) -> None:
+    """Language and phone are asked once; after that /start just opens the menu."""
     await state.clear()
-    await message.answer(t("choose_lang"), reply_markup=kb.lang_kb())
+    if not customer.lang_chosen:
+        await message.answer(t("choose_lang"), reply_markup=kb.lang_kb())
+    elif not customer.phone:
+        await ask_registration_phone(message, state, customer.language)
+    else:
+        await send_welcome(message, session, customer.language)
 
 
 @router.callback_query(F.data.startswith("lang:"))
-async def set_lang(call: CallbackQuery, session: AsyncSession, customer: Customer) -> None:
+async def set_lang(call: CallbackQuery, state: FSMContext, session: AsyncSession, customer: Customer) -> None:
     lang = (call.data or "lang:uz").split(":")[1]
     customer.language = "ru" if lang == "ru" else "uz"
+    customer.lang_chosen = True
     await session.commit()
-    cfg = await shop_settings.get_all(session)
-    await call.message.answer(t("welcome", customer.language, shop=cfg["shop_name"]), reply_markup=kb.main_menu(customer.language))  # type: ignore[union-attr]
-    shop_kb = kb.open_shop_kb(customer.language)
-    if shop_kb is not None:
-        await call.message.answer("👇", reply_markup=shop_kb)  # type: ignore[union-attr]
     await call.answer()
+    if not customer.phone:
+        await ask_registration_phone(call.message, state, customer.language)  # type: ignore[arg-type]
+    else:
+        await send_welcome(call.message, session, customer.language)  # type: ignore[arg-type]
+
+
+@router.message(Register.phone, F.contact | (F.text & ~F.text.in_(MENU_TEXTS)))  # menu buttons leave the question
+async def got_registration_phone(message: Message, state: FSMContext, session: AsyncSession, customer: Customer) -> None:
+    raw = message.contact.phone_number if message.contact else (message.text or "")
+    phone = orders.normalize_phone(raw)
+    if phone is None:
+        await message.answer(t("bad_phone", customer.language))
+        return
+    customer.phone = phone
+    await session.commit()
+    await state.clear()
+    await message.answer(t("phone_saved", customer.language, phone=phone))
+    await send_welcome(message, session, customer.language)
 
 
 @router.message(F.text.in_(all_variants("btn_lang")))
@@ -211,7 +254,13 @@ async def my_orders(message: Message, session: AsyncSession, customer: Customer,
     if not items:
         await message.answer(t("no_orders", lang))
         return
-    await message.answer("\n\n".join(orders.order_summary(o, lang) for o in items))
+    unpaid = [o for o in items if o.payment_method == "card" and not o.is_paid and o.status == "new"]
+    markup = None
+    if unpaid and settings.tolovapi_enabled:  # same as "pay again": a fresh 5-minute TolovAPI reservation
+        markup = InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text=t("btn_pay_order", lang, id=o.id), callback_data=f"repay:{o.id}")] for o in unpaid]
+        )
+    await message.answer("\n\n".join(orders.order_summary(o, lang) for o in items), reply_markup=markup)
 
 
 @router.message(F.text.in_(all_variants("btn_contact")))

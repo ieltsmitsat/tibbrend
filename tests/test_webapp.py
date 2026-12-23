@@ -141,12 +141,88 @@ def test_order_with_map_point(client, signed, monkeypatch):
     assert order["address"].startswith("12-uy, 45-xonadon\n📍")
     assert client.get("/api/webapp/me", headers=signed).json()["address"] == "12-uy, 45-xonadon"
 
+    # same house, GPS a few metres off: still one saved address; the newest comes first
+    client.post("/api/webapp/orders", json={**body, "latitude": 41.29951}, headers=signed)
+    saved = client.get("/api/webapp/me", headers=signed).json()["addresses"]
+    assert [a["text"] for a in saved] == ["12-uy, 45-xonadon", ""]
+    assert saved[1]["location"] == [41.2995, 69.2401]
+
     bad = {**body, "latitude": 200}
     assert client.post("/api/webapp/orders", json=bad, headers=signed).status_code == 422
 
 
 async def _noop():
     return None
+
+
+def _admin(client):
+    r = client.post("/api/auth/login", json={"username": "admin", "password": "admin123"})
+    return {"Authorization": "Bearer " + r.json()["token"]}
+
+
+def test_mini_app_order_reaches_admin_panel_in_full(client, signed, monkeypatch):
+    """Every field sent from the Mini App must be visible in the admin panel, and admin changes flow back."""
+
+    async def fake_after(*args, **kwargs):
+        return None
+
+    async def fake_status_changed(order):
+        return None
+
+    monkeypatch.setattr("app.api.routes.webapp.after_webapp_order", fake_after)
+    monkeypatch.setattr("app.services.customer_notify.order_status_changed", fake_status_changed)
+    book = _book(client)
+    body = {"items": [{"book_id": book["id"], "quantity": 2}], "full_name": "Ali Valiyev", "phone": "90 123 45 67",
+            "delivery_type": "delivery", "address": "12-uy, 45-xonadon", "payment_method": "cash",
+            "note": "Kechqurun qo'ng'iroq qiling", "latitude": 41.2995, "longitude": 69.2401}
+    created = client.post("/api/webapp/orders", json=body, headers=signed).json()
+
+    h = _admin(client)
+    r = client.get("/api/admin/orders", headers=h)
+    assert r.status_code == 200
+    assert int(r.headers["X-Total-Count"]) >= 1
+    row = next(o for o in r.json() if o["id"] == created["id"])
+    assert row["full_name"] == "Ali Valiyev" and row["phone"] == "+998901234567"
+    assert row["note"] == "Kechqurun qo'ng'iroq qiling"
+    assert row["address_text"] == "12-uy, 45-xonadon"
+    assert row["location"] == {"lat": 41.2995, "lon": 69.2401}
+    assert row["payment_method"] == "cash" and row["delivery_type"] == "delivery"
+    assert row["items"] == [{"book_id": book["id"], "title": book["title"], "price": book["price"],
+                             "quantity": 2, "sum": book["price"] * 2}]
+    assert row["items_total"] == created["items_total"] and row["total"] == created["total"]
+    assert row["delivery_price"] == created["delivery_price"]
+    assert row["customer"]["telegram_id"] == 777 and row["customer"]["username"] == "ali"
+
+    detail = client.get(f"/api/admin/orders/{created['id']}", headers=h).json()
+    assert detail == row
+    assert client.get("/api/admin/orders/999999", headers=h).status_code == 404
+
+    # admin changes the status -> the Mini App sees it
+    changed = client.post(f"/api/admin/orders/{created['id']}/status", json={"status": "shipped"}, headers=h).json()
+    assert changed["status"] == "shipped" and changed["note"] == row["note"]
+    mine = client.get(f"/api/webapp/orders/{created['id']}", headers=signed).json()
+    assert mine["status"] == "shipped"
+    shipped = client.get("/api/admin/orders", params={"status_filter": "shipped"}, headers=h)
+    assert created["id"] in [o["id"] for o in shipped.json()]
+    assert all(o["status"] == "shipped" for o in shipped.json())
+
+
+def test_admin_orders_paging_never_drops_orders(client, signed, monkeypatch):
+    async def fake_after(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr("app.api.routes.webapp.after_webapp_order", fake_after)
+    book = _book(client)
+    body = {"items": [{"book_id": book["id"], "quantity": 1}], "full_name": "Ali", "phone": "+998901234567",
+            "delivery_type": "pickup", "payment_method": "cash"}
+    for _ in range(3):
+        assert client.post("/api/webapp/orders", json=body, headers=signed).status_code == 201
+    h = _admin(client)
+    total = int(client.get("/api/admin/orders", headers=h).headers["X-Total-Count"])
+    seen = []
+    for offset in range(0, total, 2):
+        seen += [o["id"] for o in client.get("/api/admin/orders", params={"limit": 2, "offset": offset}, headers=h).json()]
+    assert len(seen) == total == len(set(seen))
 
 
 def test_find_location():
@@ -176,6 +252,7 @@ def test_webapp_page_served(client):
     r = client.get("/app/")
     assert r.status_code == 200 and "telegram-web-app.js" in r.text
     assert client.get("/app/app.js").status_code == 200
+    assert r.headers["cache-control"] == "no-cache"  # Telegram must not keep an old version
 
 
 def test_dev_user_outside_production(client, monkeypatch):

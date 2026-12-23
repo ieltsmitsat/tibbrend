@@ -40,6 +40,14 @@ def repay_kb(order_id: int, lang: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=t("btn_repay", lang), callback_data=f"repay:{order_id}")]])
 
 
+async def latest_payments(session: AsyncSession, order_ids: list[int]) -> dict[int, Payment]:
+    """The newest payment of each order, in one query."""
+    if not order_ids:
+        return {}
+    rows = (await session.execute(select(Payment).where(Payment.order_id.in_(order_ids)).order_by(Payment.id))).scalars()
+    return {p.order_id: p for p in rows}  # later ids overwrite earlier ones
+
+
 async def latest_payment(session: AsyncSession, order_id: int) -> Payment | None:
     stmt = select(Payment).where(Payment.order_id == order_id).order_by(Payment.id.desc()).limit(1)
     return (await session.execute(stmt)).scalar_one_or_none()
@@ -87,12 +95,35 @@ async def start_payment(session: AsyncSession, order: Order, client: TolovApiCli
     return payment
 
 
+async def release_for_order(session: AsyncSession, order_id: int, client: TolovApiClient | None = None) -> None:
+    """Order cancelled: free its pending TolovAPI reservation so the amount is not waited for any more."""
+    client = client or tolovapi
+    pending = list((await session.execute(select(Payment).where(Payment.order_id == order_id, Payment.status == "pending"))).scalars())
+    for payment in pending:
+        if settings.tolovapi_enabled:
+            try:
+                await client.cancel(payment.payment_id)
+            except TolovApiError as exc:
+                logger.info("Cancel of payment %s failed: %s", payment.payment_id, exc)
+        payment.status = "cancel"
+    if pending:
+        await session.commit()
+
+
 async def _mark_paid(session: AsyncSession, payment: Payment, is_test: bool) -> None:
     payment.status = "paid"
     payment.is_test = is_test
     order = await orders.get_order(session, payment.order_id)
     if order is None:
         await session.commit()
+        return
+    if order.status == "cancelled":
+        # money arrived after the order was cancelled: never confirm it, ask a human to refund
+        await session.commit()
+        await notify.send_to_admins(
+            f"⚠️ Bekor qilingan buyurtma #{order.id} uchun to'lov tushdi: {money(payment.amount)}\n"
+            f"👤 {order.full_name}, {order.phone}\nPulni qaytaring yoki buyurtmani qayta tiklang."
+        )
         return
     if is_test and settings.is_production:
         # TolovAPI's "Sinov to'lovi" button: never fulfil an order from a test payment in production
@@ -122,11 +153,19 @@ async def _mark_cancelled(session: AsyncSession, payment: Payment) -> None:
     if await latest_payment(session, order.id) is not payment:
         return  # a newer payment replaced this one; nothing to tell the customer
     lang = order.customer.language or "uz"
-    if order.customer.telegram_id and settings.BOT_TOKEN:
+    if order.customer.platform == "instagram":
+        await customer_notify.send_text(order.customer, t("pay_expired_ig", lang, id=order.id))
+    elif order.customer.telegram_id and settings.BOT_TOKEN:
         try:
             await bot.send_message(order.customer.telegram_id, t("pay_expired", lang, id=order.id), reply_markup=repay_kb(order.id, lang))
         except Exception as exc:  # noqa: BLE001
             logger.warning("Could not tell customer about expired payment #%s: %s", order.id, exc)
+    # the books stay reserved for this order: let a human decide to wait, call or cancel
+    await notify.send_to_admins(
+        f"⌛ #{order.id}: to'lov 5 daqiqada kelmadi ({money(payment.amount)}).\n"
+        f"👤 {order.full_name}, {order.phone}\nMijozga qayta to'lash taklif qilindi. Kerak bo'lsa bekor qiling.",
+        notify.order_admin_keyboard(order.id),
+    )
 
 
 async def poll_once(client: TolovApiClient | None = None) -> None:

@@ -3,12 +3,18 @@
 TEXTS: dict[str, dict[str, str]] = {
     "choose_lang": {"uz": "Tilni tanlang / Выберите язык", "ru": "Tilni tanlang / Выберите язык"},
     "welcome": {
-        "uz": "Assalomu alaykum! «{shop}» kitob do'koniga xush kelibsiz 📚\n\n"
-        "Katalogdan kitob tanlashingiz yoki menga shunchaki yozishingiz mumkin: "
-        "qaysi kitob kerakligini, qanday janr yoqishini ayting — yordam beraman.",
-        "ru": "Здравствуйте! Добро пожаловать в книжный магазин «{shop}» 📚\n\n"
-        "Выберите книгу в каталоге или просто напишите мне, какую книгу ищете или какой жанр любите — помогу подобрать.",
+        "uz": "📚 <b>{shop}</b>\n<i>kitob do'koni</i>\n\n"
+        "Assalomu alaykum, xush kelibsiz!\n\n"
+        "Javondan kitob tanlang yoki menga shunchaki yozing: qaysi kitobni qidiryapsiz, qanday janr yoqadi? "
+        "Mos kitobni topib beraman.",
+        "ru": "📚 <b>{shop}</b>\n<i>книжный магазин</i>\n\n"
+        "Здравствуйте! Добро пожаловать!\n\n"
+        "Выберите книгу на полке или просто напишите мне, какую книгу ищете или какой жанр любите. "
+        "Помогу подобрать.",
     },
+    "open_shop": {"uz": "Barcha kitoblar muqovasi bilan shu yerda:", "ru": "Все книги с обложками здесь:"},
+    "saved_addresses": {"uz": "Yoki oldingi manzillaringizdan birini tanlang:", "ru": "Или выберите один из прежних адресов:"},
+    "map_point": {"uz": "Xaritadagi nuqta", "ru": "Точка на карте"},
     "btn_shop": {"uz": "🛍 Do'konni ochish", "ru": "🛍 Открыть магазин"},
     "btn_catalog": {"uz": "📚 Katalog", "ru": "📚 Каталог"},
     "btn_search": {"uz": "🔎 Qidirish", "ru": "🔎 Поиск"},
@@ -16,7 +22,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "btn_orders": {"uz": "📦 Buyurtmalarim", "ru": "📦 Мои заказы"},
     "btn_contact": {"uz": "☎️ Aloqa", "ru": "☎️ Контакты"},
     "btn_lang": {"uz": "🌐 Til", "ru": "🌐 Язык"},
-    "categories": {"uz": "Bo'limni tanlang:", "ru": "Выберите раздел:"},
+    "categories": {"uz": "📚 Qaysi javonga qaraymiz?", "ru": "📚 К какой полке подойдём?"},
     "all_books": {"uz": "📖 Barcha kitoblar", "ru": "📖 Все книги"},
     "no_books": {"uz": "Bu bo'limda hozircha kitob yo'q.", "ru": "В этом разделе пока нет книг."},
     "books_list": {"uz": "Kitobni tanlang:", "ru": "Выберите книгу:"},
@@ -44,6 +50,13 @@ TEXTS: dict[str, dict[str, str]] = {
         "ru": "Отправьте номер телефона (кнопкой ниже или текстом):",
     },
     "btn_share_phone": {"uz": "📱 Raqamni yuborish", "ru": "📱 Отправить номер"},
+    "reg_phone": {
+        "uz": "Buyurtmalarni tez rasmiylashtirish uchun telefon raqamingizni bir marta yuboring "
+        "(pastdagi tugma orqali yoki yozib). Keyin qayta so'ramaymiz.",
+        "ru": "Отправьте номер телефона один раз (кнопкой ниже или текстом), чтобы быстро оформлять заказы. "
+        "Больше спрашивать не будем.",
+    },
+    "phone_saved": {"uz": "✅ Raqamingiz saqlandi: {phone}", "ru": "✅ Номер сохранён: {phone}"},
     "bad_phone": {"uz": "Raqam noto'g'ri. Masalan: +998901234567", "ru": "Неверный номер. Например: +998901234567"},
     "ask_delivery": {"uz": "Qanday olasiz?", "ru": "Как получите заказ?"},
     "btn_delivery": {"uz": "🚚 Yetkazib berish", "ru": "🚚 Доставка"},
@@ -86,7 +99,12 @@ TEXTS: dict[str, dict[str, str]] = {
         "uz": "⌛ Buyurtma #{id} uchun to'lov vaqti tugadi. Hali to'lamagan bo'lsangiz, qayta to'lash tugmasini bosing.",
         "ru": "⌛ Время оплаты заказа #{id} истекло. Если вы ещё не оплатили, нажмите «Оплатить снова».",
     },
+    "pay_expired_ig": {
+        "uz": "⌛ Buyurtma #{id} uchun to'lov vaqti tugadi. Menejerimiz siz bilan bog'lanib, to'lovni qayta yuboradi.",
+        "ru": "⌛ Время оплаты заказа #{id} истекло. Менеджер свяжется с вами и пришлёт оплату заново.",
+    },
     "btn_repay": {"uz": "🔄 Qayta to'lash", "ru": "🔄 Оплатить снова"},
+    "btn_pay_order": {"uz": "💳 #{id} ni to'lash", "ru": "💳 Оплатить #{id}"},
     "pay_unavailable": {
         "uz": "To'lovni yaratib bo'lmadi. Biroz kutib qayta urinib ko'ring yoki operatorga yozing.",
         "ru": "Не удалось создать платёж. Попробуйте позже или напишите оператору.",

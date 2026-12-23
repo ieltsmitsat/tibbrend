@@ -3,7 +3,7 @@
 import re
 from dataclasses import dataclass
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -33,6 +33,11 @@ def find_location(address: str) -> tuple[float, float] | None:
         return None
     lat, lon = float(m.group(1)), float(m.group(2))
     return (lat, lon) if -90 <= lat <= 90 and -180 <= lon <= 180 else None
+
+
+def address_text(address: str) -> str:
+    """The typed part of an order address, without the map link."""
+    return LOCATION_LINE_RE.sub("", address or "").strip()
 
 
 def normalize_phone(raw: str) -> str | None:
@@ -119,9 +124,21 @@ async def create_order(
     """Create an order, reserve stock and remember the customer's contact details."""
     if not lines:
         raise OrderError("empty")
-    for book, qty in lines:
+    for book, qty in lines:  # quick answer from what was loaded; the real check is the reservation below
         if not book.is_active or book.stock < qty:
             raise OrderError(f"out_of_stock:{book.title}")
+
+    # Reserve stock first, each book with one conditional UPDATE: the database checks and decrements in a
+    # single step, so two customers can never both take the last copy (a read-then-write would let them).
+    reserved: list[tuple[int, int]] = []
+    for book, qty in lines:
+        title = book.title
+        if not await _take_stock(session, book.id, qty):
+            for book_id, taken in reserved:  # undo this order's earlier lines, nothing stays half-reserved
+                await _return_stock(session, book_id, taken)
+            await session.commit()
+            raise OrderError(f"out_of_stock:{title}")
+        reserved.append((book.id, qty))
 
     items_total = sum(book.price * qty for book, qty in lines)
     delivery_price = await calc_delivery(session, items_total, draft.delivery_type)
@@ -140,14 +157,32 @@ async def create_order(
     )
     for book, qty in lines:
         order.items.append(OrderItem(book_id=book.id, title=book.title, price=book.price, quantity=qty))
-        book.stock -= qty
     customer.full_name = draft.full_name or customer.full_name
     customer.phone = draft.phone or customer.phone
     if draft.address:
         customer.address = draft.address
     session.add(order)
     await session.commit()
+    for book, _ in lines:  # the UPDATE ran in the database: load the new stock into the objects callers hold
+        await session.refresh(book, ["stock"])
     return await get_order(session, order.id)  # type: ignore[return-value]
+
+
+async def _take_stock(session: AsyncSession, book_id: int, qty: int) -> bool:
+    """Decrement stock only if enough is left. False when another order took it first."""
+    result = await session.execute(
+        update(Book)
+        .where(Book.id == book_id, Book.is_active.is_(True), Book.stock >= qty)
+        .values(stock=Book.stock - qty)
+        .execution_options(synchronize_session=False)
+    )
+    return result.rowcount == 1  # type: ignore[attr-defined]
+
+
+async def _return_stock(session: AsyncSession, book_id: int, qty: int) -> None:
+    await session.execute(
+        update(Book).where(Book.id == book_id).values(stock=Book.stock + qty).execution_options(synchronize_session=False)
+    )
 
 
 async def get_order(session: AsyncSession, order_id: int) -> Order | None:
@@ -176,23 +211,54 @@ async def list_orders(
     return list((await session.execute(stmt)).scalars().all())
 
 
+async def saved_addresses(session: AsyncSession, customer_id: int, limit: int = 5) -> list[Order]:
+    """The customer's different delivery addresses, newest first: one order stands for each address."""
+    found: dict[tuple[object, ...], Order] = {}
+    # shortcut: looks at the last 50 orders only, add an addresses table when customers need to name or delete them
+    for order in await list_orders(session, customer_id=customer_id, limit=50):
+        if order.delivery_type != "delivery" or not order.address:
+            continue
+        point = find_location(order.address)
+        # ~100 m rounding: GPS gives a slightly different point for the same house every time
+        key = (address_text(order.address).casefold(), *(round(c, 3) for c in point or ()))
+        found.setdefault(key, order)
+    return list(found.values())[:limit]
+
+
 async def set_status(session: AsyncSession, order_id: int, status: str) -> Order:
     if status not in ORDER_STATUSES:
         raise OrderError(f"bad_status:{status}")
     order = await get_order(session, order_id)
     if order is None:
         raise OrderError("not_found")
-    if status == "cancelled" and order.status != "cancelled":
-        # return reserved stock
+    was_cancelled = order.status == "cancelled"
+    if status == "cancelled" and not was_cancelled:
+        # return reserved stock (in the database, so a parallel order cannot overwrite it)
         for item in order.items:
             if item.book_id:
-                book = await session.get(Book, item.book_id)
-                if book:
-                    book.stock += item.quantity
+                await _return_stock(session, item.book_id, item.quantity)
+    elif was_cancelled and status != "cancelled":
+        # restoring a cancelled order: its books went back to stock, so reserve them again (all or nothing)
+        taken: list[tuple[int, int]] = []
+        for item in order.items:
+            if not item.book_id:
+                continue
+            if not await _take_stock(session, item.book_id, item.quantity):
+                for book_id, qty in taken:  # give back what this restore already took (like create_order)
+                    await _return_stock(session, book_id, qty)
+                await session.commit()  # commit, not rollback: objects stay usable (expire_on_commit=False)
+                raise OrderError(f"out_of_stock:{item.title}")
+            taken.append((item.book_id, item.quantity))
     order.status = status
-    if status in ("confirmed", "shipped", "delivered") and order.payment_method == "card":
+    # A status change is no proof of payment: mark a card order paid here only if the customer sent a receipt
+    # (manual flow). TolovAPI payments set is_paid themselves when the money really arrives.
+    if status in ("confirmed", "shipped", "delivered") and order.payment_method == "card" and order.receipt_file_id:
         order.is_paid = True
     await session.commit()
+    if status == "cancelled" and not was_cancelled:
+        from app.services import payments  # local import: payments depends on this module
+
+        await payments.release_for_order(session, order.id)
     return order
 
 
